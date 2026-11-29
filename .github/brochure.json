@@ -1,0 +1,61 @@
+{
+  "$schema": "https://raw.githubusercontent.com/mindattic/MindAttic.Agency/main/shared/brochure/brochure.schema.json",
+  "name": "AutoWebNav",
+  "kind": "library",
+  "tagline": "Drive a live web page reliably from any WebView2 app.",
+  "summary": "AutoWebNav is the shared .NET 10 browser-automation layer behind MindAttic's WebView2 apps: hard timeouts, trusted input, dialog-free file upload and a self-healing element resolver that keeps finding controls after a site redesign.",
+  "pitchTitle": "Fix browser mechanics once, for every app",
+  "pitch": [
+    "Driving a real website from a desktop app runs into the same problems every time: a native `alert()` freezes the script call forever, React widgets ignore a synthetic `.click()`, a file upload opens a picker nobody can answer, and a redesign breaks every stored selector. AutoWebNav solves each of those once, in one library.",
+    "Every script call gets a 30-second timeout and every navigation 60 seconds, with navigation completion matched by its own id so an earlier redirect can never complete the wrong one. Clicks, keystrokes and Enter go through the Chrome DevTools Protocol as trusted input, and files attach through `DOM.setFileInputFiles` without ever opening the Windows file picker.",
+    "Elements are remembered eight ways and resolved from most to least reliable. A near-tie is reported as ambiguous instead of guessed, and when the resolver had to fall back it hands back a refreshed fingerprint so the caller can save the element's new identity.",
+    "The core package has no WebView2 dependency at all, so logic built on `IBrowserSurface` can be unit tested against a fake. The WebView2 package adds the real host: an on-screen surface, offscreen browsers for headless runs, file injection and a recorder."
+  ],
+  "audience": [
+    { "title": "WebView2 app developers", "text": "Get timeouts, trusted input, uploads and resolution that already work, instead of rediscovering each WebView2 gap yourself." },
+    { "title": "Automation builders", "text": "Record user actions into clean steps, export them as one portable file, and replay them with a resolver that survives markup changes." },
+    { "title": "Anyone debugging a running app", "text": "Live Observation lets a person, a script or an AI agent see each pane's URL, state, log and screenshot while the app runs." }
+  ],
+  "features": [
+    { "title": "Hard timeouts", "text": "`WebView2BrowserSurface` wraps every `ExecuteScriptAsync` and CDP call in a timeout and throws a `TimeoutException` that names the call, so a hung page can never stall a run forever." },
+    { "title": "Trusted input", "text": "Real CDP mouse and key events, so React and ARIA widgets that ignore synthetic events still respond." },
+    { "title": "Dialog-free upload", "text": "`DomFileInjector` attaches local files through CDP, retrying across a render window, and can target inputs inside shadow roots." },
+    { "title": "Self-healing resolver", "text": "`ElementFingerprint` and `FingerprintResolver` try id, CSS, name, classes, XPath, ARIA, label text and visible text in order, and re-learn an element when they fall back." },
+    { "title": "A page toolkit in every frame", "text": "Injected at document creation: stability detection, a closed-shadow-root registry, a `postMessage` bridge into cross-origin frames and list harvesting." },
+    { "title": "Recording and export", "text": "`RecorderSession` captures user actions; `RecordingBuilder` coalesces them into readable steps; `RecordingExport` saves a portable `*.autowebnav-recording.json`." },
+    { "title": "Always-on session recording", "text": "`SessionRecording` keeps a rolling record of every click, typed value (passwords masked), upload and navigation in a pane, saved to Downloads." },
+    { "title": "Live Observation", "text": "Each app registers its panes' local CDP ports, and `tools/awn-observe.mjs` lists, watches, logs, screenshots and inspects any running AutoWebNav app." },
+    { "title": "Offscreen browsers and decluttering", "text": "`OffscreenWebView2Factory` hosts a never-shown WebView2 for headless runs, and `PageDeclutter` hides chat overlays and upsells before the page draws." }
+  ],
+  "stepsTitle": "Add it to your app",
+  "steps": [
+    { "title": "Pack the library", "text": "Run `tools/pack.ps1`; it runs the tests and writes both packages to the local NuGet feed." },
+    { "title": "Reference it", "text": "Add `AutoWebNav.WebView2` to your WebView2 app, or just `AutoWebNav` for code that only needs the contracts." },
+    { "title": "Wrap the pane", "text": "Create a `WebView2BrowserSurface` over your `CoreWebView2` and drive the page through `IBrowserSurface`." },
+    { "title": "Resolve and act", "text": "Resolve stored fingerprints with `FingerprintResolver` and click, type, upload and read with trusted input." }
+  ],
+  "quickstart": {
+    "title": "Drive a page in a few lines",
+    "text": "Requires Windows, the .NET 10 SDK and the WebView2 Runtime.",
+    "lang": "csharp",
+    "code": "using AutoWebNav;\nusing AutoWebNav.WebView2;\n\nIBrowserSurface browser = new WebView2BrowserSurface(webView.CoreWebView2,\n    setZoom: f => Dispatcher.Invoke(() => webView.ZoomFactor = f));\n\nawait browser.NavigateAsync(\"https://example.com/form\", ct);\nvar hit = await new FingerprintResolver().ResolveAsync(browser, fingerprint,\n    highlight: false, refingerprint: true, timeoutMs: 10_000, ct);\nif (hit.Found) await browser.ClickAtPointAsync(hit.CenterX, hit.CenterY, ct);"
+  },
+  "stack": ["C#", ".NET 10", "WebView2", "Chrome DevTools Protocol", "NuGet"],
+  "ecosystem": {
+    "text": "AutoWebNav was extracted from Automata so every MindAttic app that drives a website shares one set of browser mechanics. Automata, JobHunt, KdpPublish and MindAttic.Browser consume it as two NuGet packages; anything specific to one website stays in the app that uses it.",
+    "related": [
+      { "name": "Automata", "text": "Record-once, replay-many automation, and the library's main consumer" },
+      { "name": "JobHunt", "text": "Job search automation on the same layer" },
+      { "name": "KdpPublish", "text": "Book publishing automation on the same layer" },
+      { "name": "MindAttic.Browser", "text": "The family's browser host" }
+    ]
+  },
+  "status": {
+    "stage": "Stable",
+    "headline": "Feature-complete; documenting 5.0 and the upgrade path",
+    "text": "The library already does everything its consumers use, and version 5.0.0 is the current build. The milestone finishes the paperwork: docs that describe 5.0, an upgrade guide between majors, a report of which consumer is on which version, and a release tag.",
+    "milestone": "AutoWebNav 5.0: stable, documented, and every consumer knows how to move to it."
+  },
+  "callToAction": "Build on AutoWebNav",
+  "license": "MIT"
+}
