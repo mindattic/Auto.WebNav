@@ -34,12 +34,7 @@ recording. Consumed as two NuGet packages by Automata, JobHunt, KdpPublish and M
 | 800 | AWN2-T5 Consumer alignment | Consumers can see and close the version gap | AWN2-T8 Upgrade guide (890; task AWN2-T12), AWN2-T9 Version report (880; task AWN2-T13) |
 
 ## 5. Out of scope (not before this milestone)
-- Recording inside a closed shadow root, and attaching a file inside a cross-origin frame (the browser does not
-  expose what either needs).
-- Anything that knows about a specific website: it belongs in the consuming app.
-- A public nuget.org release.
-- Upgrading the consumers themselves (their repos' tickets).
-- Extra unit-test coverage for already-working helpers, and open-ended bughunt or cleanup sweeps.
+Every item once listed here is a permanent exclusion and now lives in `docs/SPEC.md` §2.2 **Never in the product** (MAT-T360). This milestone is the finished product, so nothing is deferred to a later one.
 
 ## 6. Current verified state
 - Library extracted from Automata (9685ff7); Live Observation and SessionRecording (4d6ad24, 3.0.0); session
@@ -55,3 +50,4 @@ recording. Consumed as two NuGet packages by Automata, JobHunt, KdpPublish and M
 - Triage: 8 open (7 under the old repo key AutoWebNav, 1 under Auto.WebNav) → done 0, duplicate 1 (AWN-T12
   re-filed as AWN2-T10), wont-do 7 (AWN-T4, T5, T6 test nice-to-haves; AWN-T9, T10, T11, AWN2-T3 sweeps), kept 0;
   4 new tasks (AWN2-T10..T13).
+- 2026-11-30 — MAT-T360 consolidation (MAT-T390): 10 open → done 0, superseded 0, wont-do 0, kept 10 (AWN2-T6 and T10 retargeted to `docs/overview.md`, the README being a generated pointer); spec: built 11, active 4, next milestones 0 stories. MS-90 is the finished product (`docs/SPEC.md`).

@@ -203,7 +203,7 @@ Directory.Build.props    shared version, license and package metadata
 
 ## Scope
 
-AutoWebNav covers how to drive a live page reliably. Anything specific to one website belongs in the app that uses it.
+AutoWebNav covers how to drive a live page reliably. Anything specific to one website belongs in the app that uses it. The complete product, built and planned, is written down in [SPEC.md](SPEC.md), with what is never in the product; the current finish line is [RELEASE.md](RELEASE.md): AutoWebNav 5.0 (MS-90), which is also the finished product.
 
 ## Documentation
 
