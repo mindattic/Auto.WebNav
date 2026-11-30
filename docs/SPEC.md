@@ -10,6 +10,8 @@ status: living
 > in the tree. `docs/RELEASE.md` says which part of this the current milestone delivers.
 
 ## 1. Product definition
+**Place in the ecosystem:** An automation driver (`docs/ECOSYSTEM.md` §2.1): the one browser-mechanics library every MindAttic WebView2 app uses.
+
 AutoWebNav is the one shared .NET 10 browser-automation library for MindAttic's WebView2 apps (Automata, JobHunt,
 KdpPublish, MindAttic.Browser). It fixes browser mechanics once for all of them: hard timeouts, trusted CDP input,
 dialog-free uploads, a self-healing element resolver, recording, Live Observation and session recording. The finished
@@ -100,8 +102,8 @@ Status is **built** (closed ticket, with evidence) or **MS-90**, the active mile
   popup.
   Evidence: 296b774 (AWN-T15, 5.0.0).
 
-### E5. 5.0 release — AWN2-T4 — MS-90
-#### F5.1 Docs current — AWN2-T6 — MS-90
+### E5. Polish and release 5.0 — AWN2-T4 — MS-90
+#### F5.1 Documentation describes 5.0 — AWN2-T6 — MS-90
 - **AWN2-T10 Overview to 5.0.0** (task): `docs/overview.md` shows 5.0.0, what changed in 5.0, the consumer list and
   `pack.ps1` usage.
 
@@ -111,11 +113,11 @@ Status is **built** (closed ticket, with evidence) or **MS-90**, the active mile
 ### E6. Consumer alignment — AWN2-T5 — MS-90
 Consumers on 4.0.0 can see the gap and know how to move; this is the polish-and-release step.
 
-#### F6.1 Upgrade guide — AWN2-T8 — MS-90
+#### F6.1 Consumers can upgrade — AWN2-T8 — MS-90
 - **AWN2-T12 Write UPGRADING.md** (task): `docs/UPGRADING.md` per major version (3, 4, 5): what changed in the API
   and behaviour, and what a consumer must change.
 
-#### F6.2 Version report — AWN2-T9 — MS-90
+#### F6.2 Consumers see their version — AWN2-T9 — MS-90
 - **AWN2-T13 Consumer version script** (task): `tools/consumers.ps1` lists each workspace project's AutoWebNav
   version and flags anything behind.
 
@@ -126,6 +128,7 @@ Consumers on 4.0.0 can see the gap and know how to move; this is the polish-and-
 - The page globals `window.__automata*`, `__awnObserve` and `__awnSessionRecording` are a wire protocol (AWN-LAW-2).
 
 ## 6. Interfaces and dependencies
+- **Platform owners it relies on** (`docs/ECOSYSTEM.md`): documents (session recordings): MindAttic.Export.
 - **Uses:** Microsoft WebView2, MindAttic.Export (session recordings).
 - **Used by:** Automata (5.0.0), JobHunt, KdpPublish and MindAttic.Browser (4.0.0).
 
@@ -137,3 +140,4 @@ Consumers on 4.0.0 can see the gap and know how to move; this is the polish-and-
 | Date | Change to scope | Ticket |
 |---|---|---|
 | 2026-11-30 | Specification written from overview, BIBLE, the code and the ticket history; built work filed as AWN2-T17..T37; docs tasks retargeted to docs/overview.md | MAT-T390 |
+| 2026-11-30 | MAT-T462 source-to-sea pass: 4 renamed, 0 buckets, 1 requires added; place in the ecosystem and platform owners named | MAT-T467 |
