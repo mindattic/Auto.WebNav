@@ -59,6 +59,10 @@ Status is **built** (closed ticket, with evidence) or **MS-90**, the active mile
   As a consumer developer, I want logic written against `IBrowserSurface` with a `FakeBrowserSurface`, so that it
   is covered by NUnit without WebView2.
   Evidence: AutoWebNav.Tests; AWN-T2, AWN-T3.
+- **S1.1.5 Measured zoom** — AWN2-T41 — built
+  As a consumer app, I want to zoom the page and have the call fail when the measured zoom differs, so that layout
+  automation never runs at the wrong scale.
+  Evidence: 9685ff7; `IBrowserSurface.SetZoomAsync`.
 
 #### F1.2 Page helpers — AWN2-T23 — built
 - **S1.2.1 Declutter and known folders** — AWN2-T24 — built
@@ -66,6 +70,10 @@ Status is **built** (closed ticket, with evidence) or **MS-90**, the active mile
   automation sees a clean page and saves to the right place.
   Acceptance: given one invalid selector, when declutter runs, then the other rules still hide their elements.
   Evidence: PageDeclutter (8bee492); KnownFolders (4521d4c).
+- **S1.2.2 Tick boxes unless processing** — AWN2-T42 — built
+  As a consumer app, I want matching native and ARIA checkboxes ticked, refused while the page shows a processing
+  indicator, so that forms are filled only when the page is ready.
+  Evidence: 9685ff7, 4521d4c; BrowserFormHelpers.
 
 ### E2. Self-healing resolution and recording — AWN2-T25 — built
 #### F2.1 Fingerprint resolver — AWN2-T26 — built
@@ -73,12 +81,25 @@ Status is **built** (closed ticket, with evidence) or **MS-90**, the active mile
   As a consumer app, I want elements remembered by id, CSS, name, classes, XPath, ARIA, label and text and
   re-learned on a fallback match, so that automation survives a redesign.
   Evidence: 9685ff7; FingerprintResolver.
+- **S2.1.2 Resolve inside shadow roots and frames** — AWN2-T40 — built
+  As a consumer app, I want elements found inside open and closed shadow roots and same- and cross-origin frames,
+  so that modern pages resolve like flat ones.
+  Evidence: 9685ff7; `closed.js`, `resolver.js`.
 
 #### F2.2 Recording — AWN2-T28 — built
 - **S2.2.1 Record a person into steps** — AWN2-T29 — built
   As a consumer app, I want Spectator Mode to record the person's actions into coalesced steps, saved as a portable
   `*.autowebnav-recording.json`, so that recordings travel between apps.
   Evidence: RecorderSession, RecordingBuilder; AWN-T23 (4521d4c).
+
+#### F2.3 List harvesting — AWN2-T38 — built
+- **S2.3.1 Harvest every row** — AWN2-T39 — built
+  As a consumer app, I want one clicked row generalised into a repeating-row selector and every row harvested in
+  one pass, including inside cross-origin frames, so that result lists are read without per-site code.
+  Evidence: 9685ff7; `harvest.js`.
+- **Built membrane of E2**: AWN2-T44, the document-start toolkit bundle (`ToolkitScripts`) and the one JSON wire
+  (`WebNavJson`) that F2.1, F2.2 and F2.3 share.
+- **Debt**: AWN2-T45 (harvest picking out of `recorder.js`), AWN2-T46 (one frame transport; requires T45).
 
 ### E3. Observability — AWN2-T30 — built
 #### F3.1 Live Observation and session records — AWN2-T31 — built
@@ -101,6 +122,14 @@ Status is **built** (closed ticket, with evidence) or **MS-90**, the active mile
   As a consumer app, I want off-screen lanes to keep new windows off-screen too, so that headless runs never flash a
   popup.
   Evidence: 296b774 (AWN-T15, 5.0.0).
+- **S4.1.3 A session per profile** — AWN2-T43 — built
+  As a consumer app, I want one browser session per named profile, each with its own user-data folder, so that
+  logins never cross.
+  Evidence: 9685ff7; `IBrowserSurfaceFactory`.
+- **Debt and fixes (build-up comb, MAT-T484)**: AWN2-T47 (settle-wait beside the form helpers), AWN2-T48 (lanes take
+  an observation hook instead of LiveObservation), AWN2-T49 (the drifted quickload hook copy removed), AWN2-T50 (stale
+  paths and an orphan comment), fixes AWN2-T51 (form helpers survive a null result) and AWN2-T52 (upload has a
+  timeout and cancel, as S1.1.1 claims).
 
 ### E5. Polish and release 5.0 — AWN2-T4 — MS-90
 #### F5.1 Documentation describes 5.0 — AWN2-T6 — MS-90
@@ -141,3 +170,4 @@ Consumers on 4.0.0 can see the gap and know how to move; this is the polish-and-
 |---|---|---|
 | 2026-11-30 | Specification written from overview, BIBLE, the code and the ticket history; built work filed as AWN2-T17..T37; docs tasks retargeted to docs/overview.md | MAT-T390 |
 | 2026-11-30 | MAT-T462 single-source pass: 4 renamed, 0 buckets, 1 requires added; place in the ecosystem and platform owners named | MAT-T467 |
+| 2026-12-01 | Build-up plan phase: comb 26 of 39 to 39 of 39; built F2.3 and stories AWN2-T38 to T43, membrane T44; debt T45 to T50; fixes T51, T52 | MAT-T484 |
