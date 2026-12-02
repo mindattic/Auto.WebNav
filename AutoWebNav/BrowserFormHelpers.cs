@@ -30,6 +30,9 @@ public static class BrowserFormHelpers
         var result = await browser.EvalAsync(ProcessingCheckScript(processingWordsPattern), ct);
         using var doc = JsonDocument.Parse(result);
         var root = doc.RootElement;
+        // A script that threw (or a page torn down mid-call) comes back as JSON null, and
+        // GetProperty on a non-object throws rather than answering "not processing".
+        if (root.ValueKind != JsonValueKind.Object) return (false, null);
         var isProcessing = root.GetProperty("isProcessing").GetBoolean();
         var indicator = isProcessing && root.TryGetProperty("indicator", out var el) ? el.GetString() : null;
         return (isProcessing, indicator);
@@ -59,7 +62,9 @@ public static class BrowserFormHelpers
             var locateResult = await browser.EvalAsync(LocateNextScript(candidatesJson), ct);
             using var doc = JsonDocument.Parse(locateResult);
             var root = doc.RootElement;
-            if (!root.GetProperty("found").GetBoolean()) break;
+            // Same non-object guard as CheckIsProcessingAsync above — a thrown/null result means
+            // nothing more was ticked, not a GetProperty crash.
+            if (root.ValueKind != JsonValueKind.Object || !root.GetProperty("found").GetBoolean()) break;
 
             var text = root.GetProperty("text").GetString() ?? "";
             var centerX = root.GetProperty("centerX").GetDouble();
