@@ -45,6 +45,17 @@ window every time a consumer's tick opened one (AWN-T15). Interactive panes alre
 Automata has moved to 5.0.0; the other three are still on 4.0.0 and can move whenever their own repo
 schedules the work — nothing in 5.0 forces an immediate upgrade.
 
+To check this table against the workspace, run `tools\consumers.ps1`. It scans every `*.csproj` under
+the workspace (the folder holding this repo, or `-Root <path>`) for `PackageReference`s to
+`AutoWebNav` or `AutoWebNav.WebView2`, including central versions from `Directory.Packages.props`, and
+prints repo, project, package and version, flagging `OUTDATED` anything below the version in
+`Directory.Build.props`. `-OutdatedOnly` lists just those.
+
+```powershell
+powershell -ExecutionPolicy Bypass -File tools\consumers.ps1
+powershell -ExecutionPolicy Bypass -File tools\consumers.ps1 -OutdatedOnly
+```
+
 ## Why
 
 - A native `alert()` or a hung page can no longer freeze a run forever: every script call times out at 30 s and every navigation at 60 s.
@@ -218,6 +229,7 @@ AutoWebNav/Scripts/      page toolkit JS, embedded as resources
 AutoWebNav.WebView2/     WebView2 host implementation
 AutoWebNav.Tests/        NUnit tests
 tools/pack.ps1           test, pack and publish to the local NuGet feed
+tools/consumers.ps1      list workspace projects that reference the packages, flag outdated ones
 Directory.Build.props    shared version, license and package metadata
 ```
 
