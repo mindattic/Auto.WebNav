@@ -2,7 +2,7 @@
 
 Shared .NET 10 browser-automation layer for WebView2 apps: hard timeouts, trusted CDP input, dialog-free file upload and a self-healing element resolver that keeps finding controls after a site redesign.
 
-![C#](https://img.shields.io/badge/language-C%23-239120) ![.NET 10](https://img.shields.io/badge/.NET-10-512BD4) ![WebView2](https://img.shields.io/badge/host-WebView2-0078D4) ![Version 4.0.0](https://img.shields.io/badge/version-4.0.0-blue) ![License MIT](https://img.shields.io/badge/license-MIT-green)
+![C#](https://img.shields.io/badge/language-C%23-239120) ![.NET 10](https://img.shields.io/badge/.NET-10-512BD4) ![WebView2](https://img.shields.io/badge/host-WebView2-0078D4) ![Version 5.0.0](https://img.shields.io/badge/version-5.0.0-blue) ![License MIT](https://img.shields.io/badge/license-MIT-green)
 
 ```text
   your app (Automata, KdpPublish, JobHunt ...)
@@ -24,6 +24,26 @@ Shared .NET 10 browser-automation layer for WebView2 apps: hard timeouts, truste
         v
   a live WebView2 page, driven over the Chrome DevTools Protocol
 ```
+
+## What changed in 5.0
+
+Off-screen lanes (`OffscreenWebView2Factory`, for headless runs) now wire `NewWindowRequested`: any
+`target="_blank"` link or `window.open()` navigates back into the same off-screen surface instead of
+falling back to WebView2's default visible popup window, which used to flash a small, focus-stealing
+window every time a consumer's tick opened one (AWN-T15). Interactive panes already had this behaviour;
+5.0 brings off-screen lanes in line with them.
+
+## Consumers
+
+| Consumer | Version |
+|---|---|
+| Automata | 5.0.0 |
+| JobHunt | 4.0.0 |
+| KdpPublish | 4.0.0 |
+| MindAttic.Browser | 4.0.0 |
+
+Automata has moved to 5.0.0; the other three are still on 4.0.0 and can move whenever their own repo
+schedules the work — nothing in 5.0 forces an immediate upgrade.
 
 ## Why
 
@@ -131,10 +151,10 @@ cd AutoWebNav
 powershell -ExecutionPolicy Bypass -File tools\pack.ps1
 ```
 
-The script runs the tests first and packs only if they pass, writing `AutoWebNav.4.0.0.nupkg` and `AutoWebNav.WebView2.4.0.0.nupkg` to `C:\LocalNuGet`. Then reference them from your app:
+The script runs the tests first and packs only if they pass, writing `AutoWebNav.5.0.0.nupkg` and `AutoWebNav.WebView2.5.0.0.nupkg` to `C:\LocalNuGet`. Then reference them from your app:
 
 ```xml
-<PackageReference Include="AutoWebNav.WebView2" Version="4.0.0" />
+<PackageReference Include="AutoWebNav.WebView2" Version="5.0.0" />
 ```
 
 ## Usage
