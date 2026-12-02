@@ -133,7 +133,7 @@ public class WebView2BrowserSurface : IBrowserSurface
     }
 
     public Task InjectFileAsync(string filePath, string elementJs, CancellationToken ct)
-        => DomFileInjector.InjectAsync(core, filePath, elementJs);
+        => DomFileInjector.InjectAsync(core, filePath, elementJs, ct);
 
     /// <summary>
     /// Zooms the page with the browser's OWN zoom — the controller's zoom factor, the same setting

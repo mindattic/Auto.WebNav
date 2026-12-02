@@ -28,13 +28,15 @@ public static class DomFileInjector
 {
     /// <summary>Sets the file of the first element matching the CSS <paramref name="selector"/> —
     /// for callers that address inputs by selector rather than through the resolver.</summary>
-    public static Task InjectBySelectorAsync(CoreWebView2 core, string filePath, string selector = "input[type=file]")
-        => InjectAsync(core, filePath, $"document.querySelector({JsonSerializer.Serialize(selector)})");
+    public static Task InjectBySelectorAsync(
+        CoreWebView2 core, string filePath, string selector = "input[type=file]", CancellationToken ct = default)
+        => InjectAsync(core, filePath, $"document.querySelector({JsonSerializer.Serialize(selector)})", ct);
 
     /// <summary>Evaluates <paramref name="expression"/> to an element and sets its file to
     /// <paramref name="filePath"/>. Throws if the expression yields no element after retrying.</summary>
     public static async Task InjectAsync(
-        CoreWebView2 core, string filePath, string expression = "document.querySelector('input[type=file]')")
+        CoreWebView2 core, string filePath, string expression = "document.querySelector('input[type=file]')",
+        CancellationToken ct = default)
     {
         var evalParams = JsonSerializer.Serialize(new { expression });
 
@@ -45,8 +47,9 @@ public static class DomFileInjector
         var found = false;
         for (var attempt = 0; attempt < 10 && !found; attempt++)
         {
-            if (attempt > 0) await Task.Delay(1000);
-            var evalResultJson = await core.CallDevToolsProtocolMethodAsync("Runtime.evaluate", evalParams);
+            if (attempt > 0) await Task.Delay(1000, ct);
+            var evalResultJson = await WithTimeout(
+                core.CallDevToolsProtocolMethodAsync("Runtime.evaluate", evalParams), "CallDevToolsProtocolMethodAsync(Runtime.evaluate)", ct);
             using var doc = JsonDocument.Parse(evalResultJson);
             found = doc.RootElement.TryGetProperty("result", out result) &&
                     result.TryGetProperty("objectId", out _);
@@ -61,6 +64,25 @@ public static class DomFileInjector
 
         var objectId = objectIdProp.GetString();
         var setFilesParams = JsonSerializer.Serialize(new { files = new[] { filePath }, objectId });
-        await core.CallDevToolsProtocolMethodAsync("DOM.setFileInputFiles", setFilesParams);
+        await WithTimeout(
+            core.CallDevToolsProtocolMethodAsync("DOM.setFileInputFiles", setFilesParams), "CallDevToolsProtocolMethodAsync(DOM.setFileInputFiles)", ct);
+    }
+
+    // CallDevToolsProtocolMethodAsync takes no CancellationToken and has no built-in timeout —
+    // same hard backstop as WebView2BrowserSurface.WithTimeout, so a blocked renderer can't hang
+    // an upload forever (AWN2-T52, against the hard-timeout guarantee AWN2-T19 closed).
+    private static readonly TimeSpan CallTimeout = TimeSpan.FromSeconds(30);
+
+    private static async Task<string> WithTimeout(Task<string> task, string what, CancellationToken ct)
+    {
+        var winner = await Task.WhenAny(task, Task.Delay(CallTimeout, ct));
+        if (winner != task)
+        {
+            // A fired cancellation token also makes the delay win — surface the cancel as a
+            // cancel, not as a fake "page is unresponsive" timeout.
+            ct.ThrowIfCancellationRequested();
+            throw new TimeoutException($"{what} did not respond within {CallTimeout.TotalSeconds}s — the page may be showing a blocking dialog or is otherwise unresponsive.");
+        }
+        return await task;
     }
 }
