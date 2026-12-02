@@ -228,6 +228,7 @@ AutoWebNav covers how to drive a live page reliably. Anything specific to one we
 ## Documentation
 
 - Agent and contributor instructions: [AGENTS.md](../AGENTS.md)
+- Moving a consumer between major versions: [UPGRADING.md](UPGRADING.md)
 - The main consumer and the best worked example of this library: [Automata](https://github.com/mindattic/Automata)
 
 ## License
