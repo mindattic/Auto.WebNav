@@ -26,14 +26,14 @@ _Nothing recorded yet._
 | AWN2-T3 | 2026-11-24 | fix | wont-do | Hunt the whole repo for real bugs with no time limit and fix every confirmed one | portfolio reset: open-ended bughunt; real bugs get their own fix tickets |
 | AWN2-T4 | 2026-11-27 | feature | open | Polish and release 5.0: AutoWebNav 5.0.0 documented and tagged as the stable library | — |
 | AWN2-T5 | 2026-11-27 | feature | open | Consumers on 4.0.0 can see the gap and know how to move to 5.0.0 | — |
-| AWN2-T6 | 2026-11-27 | feature | open | The documentation describes AutoWebNav 5.0.0 as it is | — |
-| AWN2-T7 | 2026-11-27 | feature | open | v5.0.0 tag on the packed commit | — |
-| AWN2-T8 | 2026-11-27 | feature | open | Consumers have a guide for moving between major versions | — |
-| AWN2-T9 | 2026-11-27 | feature | open | One command lists which workspace projects reference which AutoWebNav version | — |
-| AWN2-T10 | 2026-11-27 | docs | open | docs/overview.md: version badge 5.0.0, what changed in 5.0 (off-screen lanes wire NewWindowRequested, AWN-T15), the consumer list, pack.ps1 usage writing 5.0.0 packages. Re-filed from AWN-T12 | — |
-| AWN2-T11 | 2026-11-27 | chore | open | Tag v5.0.0 on the commit the 5.0.0 packages in C:\LocalNuGet were built from (Directory.Build.props Version 5.0.0) and push the tag | — |
-| AWN2-T12 | 2026-11-27 | docs | open | docs/UPGRADING.md: per major version (3, 4, 5) what changed in the public API and behaviour and what a consumer must change, read from git history; link it from docs/overview.md | — |
-| AWN2-T13 | 2026-11-27 | feature | open | tools/consumers.ps1: scan the workspace for csproj PackageReferences to AutoWebNav / AutoWebNav.WebView2 and print repo, project and version, flagging anything below the current Directory.Build.props version; mention it in docs/overview.md | — |
+| AWN2-T6 | 2026-11-27 | feature | closed | The documentation describes AutoWebNav 5.0.0 as it is | children done |
+| AWN2-T7 | 2026-11-27 | feature | closed | v5.0.0 tag on the packed commit | children done |
+| AWN2-T8 | 2026-11-27 | feature | closed | Consumers have a guide for moving between major versions | children done |
+| AWN2-T9 | 2026-11-27 | feature | closed | One command lists which workspace projects reference which AutoWebNav version | children done |
+| AWN2-T10 | 2026-11-27 | docs | closed | docs/overview.md: version badge 5.0.0, what changed in 5.0 (off-screen lanes wire NewWindowRequested, AWN-T15), the consumer list, pack.ps1 usage writing 5.0.0 packages. Re-filed from AWN-T12 | 6c93d99 |
+| AWN2-T11 | 2026-11-27 | chore | closed | Tag v5.0.0 on the commit the 5.0.0 packages in C:\LocalNuGet were built from (Directory.Build.props Version 5.0.0) and push the tag | 296b77487417a55e0eb4d0ab95ce93449826eaae |
+| AWN2-T12 | 2026-11-27 | docs | closed | docs/UPGRADING.md: per major version (3, 4, 5) what changed in the public API and behaviour and what a consumer must change, read from git history; link it from docs/overview.md | 6d66495 |
+| AWN2-T13 | 2026-11-27 | feature | closed | tools/consumers.ps1: scan the workspace for csproj PackageReferences to AutoWebNav / AutoWebNav.WebView2 and print repo, project and version, flagging anything below the current Directory.Build.props version; mention it in docs/overview.md | d11c6106e42463136a4bb9784e1567d9f1602098 |
 | AWN2-T14 | 2026-11-27 | feature | wont-do | MS-90 check #3 (exists) fails: Upgrade guide written | portfolio reset: covered by the milestone's own tasks; the check passes when they are done (steward does not re-propose a declined check ticket) |
 | AWN2-T15 | 2026-11-29 | feature | closed | Replace the README-rendered GitHub Page with a marketing brochure (.github/brochure.json, shared Agency generator, MAT-T356) | 5b34b69 |
 | AWN2-T16 | 2026-11-29 | chore | closed | README.md becomes the standard short pointer to the repo's MindAttic docs wiki page; its full content moves to docs/overview.md, the wiki front page (MAT-T355) | — |
@@ -71,7 +71,10 @@ _Nothing recorded yet._
 | AWN2-T48 | 2026-12-01 | chore | open | Abstract and rebuild lane observation: OffscreenWebView2Factory takes an injected per-session hook instead of LiveObservation directly (OffscreenWebView2Factory.cs:32, :66, :116, :149) | — |
 | AWN2-T49 | 2026-12-01 | chore | open | Delete the drifted .claude/hooks/quickload-on-do.ps1 and .claude/settings.json (which holds only that hook), so mindattic-agent-standard shared hook serves this repo | — |
 | AWN2-T50 | 2026-12-01 | chore | open | Remove stale references: .gitignore:18-19 (tools/verify-ui.mjs, an Automata file), stability.js:19 (tools/collect-names.mjs, Automata), and the TypeTextAsync doc comment orphaned on PressEnterAsync (WebView2BrowserSurface.cs:202-207) | — |
-| AWN2-T51 | 2026-12-01 | fix | open | BrowserFormHelpers parses EvalAsync results with GetProperty and no guard (BrowserFormHelpers.cs:30-33, :59-62); a script that throws returns null, so the helpers throw InvalidOperationException through WaitForSettleAsync | — |
-| AWN2-T52 | 2026-12-01 | fix | open | WebView2BrowserSurface.InjectFileAsync drops its token and skips WithTimeout (WebView2BrowserSurface.cs:135-136); DomFileInjector makes up to 11 CDP calls and a Task.Delay(1000) with neither (DomFileInjector.cs:46-49, :64), against the closed story AWN2-T19 | — |
+| AWN2-T51 | 2026-12-01 | fix | closed | BrowserFormHelpers parses EvalAsync results with GetProperty and no guard (BrowserFormHelpers.cs:30-33, :59-62); a script that throws returns null, so the helpers throw InvalidOperationException through WaitForSettleAsync | d4e2b16 |
+| AWN2-T52 | 2026-12-01 | fix | closed | WebView2BrowserSurface.InjectFileAsync drops its token and skips WithTimeout (WebView2BrowserSurface.cs:135-136); DomFileInjector makes up to 11 CDP calls and a Task.Delay(1000) with neither (DomFileInjector.cs:46-49, :64), against the closed story AWN2-T19 | 6b2ad20 |
 | AWN2-T53 | 2026-12-01 | feature | open | Membrane of E5: the overview (F5.1) and the tag (F5.2) meet at one commit: v5.0.0 points at the commit whose docs/overview.md describes 5.0.0 and whose Directory.Build.props built the 5.0.0 packages on C:\LocalNuGet | — |
 | AWN2-T54 | 2026-12-01 | feature | open | Membrane of E6: the upgrade guide (F6.1) and the consumer version script (F6.2) meet in one flow: tools/consumers.ps1 flags each workspace project behind 5.0.0, and docs/UPGRADING.md has the section that project needs; docs/overview.md links both | — |
+| AWN2-T55 | 2026-12-03 | chore | open | Commit the regenerated docs/USER_STORIES.md before the workspace reset (MAT-T541) | — |
+| AWN2-T56 | 2026-12-03 | chore | open | Where a non-epic ticket filed without a parent is seated and flagged, so none enters the plan unseated; move its children to where they really belong | — |
+| AWN2-T57 | 2026-12-03 | chore | open | Where a non-epic ticket filed without a parent is seated and flagged, so none enters the plan unseated; move its children to where they really belong | — |
