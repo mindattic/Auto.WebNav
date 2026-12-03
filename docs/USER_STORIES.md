@@ -75,6 +75,6 @@ _Nothing recorded yet._
 | AWN2-T52 | 2026-12-01 | fix | closed | WebView2BrowserSurface.InjectFileAsync drops its token and skips WithTimeout (WebView2BrowserSurface.cs:135-136); DomFileInjector makes up to 11 CDP calls and a Task.Delay(1000) with neither (DomFileInjector.cs:46-49, :64), against the closed story AWN2-T19 | 6b2ad20 |
 | AWN2-T53 | 2026-12-01 | feature | open | Membrane of E5: the overview (F5.1) and the tag (F5.2) meet at one commit: v5.0.0 points at the commit whose docs/overview.md describes 5.0.0 and whose Directory.Build.props built the 5.0.0 packages on C:\LocalNuGet | — |
 | AWN2-T54 | 2026-12-01 | feature | open | Membrane of E6: the upgrade guide (F6.1) and the consumer version script (F6.2) meet in one flow: tools/consumers.ps1 flags each workspace project behind 5.0.0, and docs/UPGRADING.md has the section that project needs; docs/overview.md links both | — |
-| AWN2-T55 | 2026-12-03 | chore | open | Commit the regenerated docs/USER_STORIES.md before the workspace reset (MAT-T541) | — |
+| AWN2-T55 | 2026-12-03 | chore | closed | Commit the regenerated docs/USER_STORIES.md before the workspace reset (MAT-T541) | ea28a87 |
 | AWN2-T56 | 2026-12-03 | chore | open | Where a non-epic ticket filed without a parent is seated and flagged, so none enters the plan unseated; move its children to where they really belong | — |
-| AWN2-T57 | 2026-12-03 | chore | open | Where a non-epic ticket filed without a parent is seated and flagged, so none enters the plan unseated; move its children to where they really belong | — |
+| AWN2-T57 | 2026-12-03 | chore | closed | Where a non-epic ticket filed without a parent is seated and flagged, so none enters the plan unseated; move its children to where they really belong | children done |
