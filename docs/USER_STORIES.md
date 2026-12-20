@@ -78,3 +78,7 @@ _Nothing recorded yet._
 | AWN2-T55 | 2026-12-03 | chore | closed | Commit the regenerated docs/USER_STORIES.md before the workspace reset (MAT-T541) | ea28a87 |
 | AWN2-T56 | 2026-12-03 | chore | open | Where a non-epic ticket filed without a parent is seated and flagged, so none enters the plan unseated; move its children to where they really belong | — |
 | AWN2-T57 | 2026-12-03 | chore | closed | Where a non-epic ticket filed without a parent is seated and flagged, so none enters the plan unseated; move its children to where they really belong | children done |
+| AWN2-T58 | 2026-12-07 | feature | open | A CDP-backed IBrowserSurface drives an Electron webContents (or any Chromium page on a localhost CDP port) the way WebView2BrowserSurface drives WebView2, so apps moving to Electron keep Auto.WebNav automation (MAT-T587, needed by JobHunt JH-T148) | — |
+| AWN2-T59 | 2026-12-07 | chore | open | Where a non-epic ticket filed without a parent is seated and flagged, so none enters the plan unseated; move its children to where they really belong | — |
+| AWN2-T60 | 2026-12-19 | feature | open | AutoWebNav registers Live Observation panes and attaches SessionRecording over a localhost CDP page target without WebView2, for PlayPublish's Electron UiHost (PP-T19) | — |
+| AWN2-T61 | 2026-12-19 | feature | wont-do | AutoWebNav registers Live Observation panes and attaches SessionRecording over a localhost CDP page target without WebView2, for PlayPublish's Electron UiHost (PP-T19) | — |
