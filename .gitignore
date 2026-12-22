@@ -15,5 +15,5 @@ Thumbs.db
 
 .claude/quicksave.md
 
-## Node (tools/verify-ui.mjs)
+## Node (tools/awn-observe.mjs needs no packages; this only guards a stray install)
 tools/node_modules/

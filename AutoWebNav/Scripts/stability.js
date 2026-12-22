@@ -16,10 +16,10 @@
 
     // Names that say what generated them. Cheap, exact, and no risk of catching a real one.
     //
-    // Everything here was seen on a real page — tools/collect-names.mjs visits a spread of real
-    // sites and sorts what they use into what this file would keep and what it would throw away,
-    // which is how the last four entries were found. A rule invented at a desk catches what its
-    // author imagined; these catch what shipped.
+    // Everything here was seen on a real page: a spread of real sites was visited and the names they
+    // use sorted into what this file would keep and what it would throw away, which is how the last
+    // four entries were found. A rule invented at a desk catches what its author imagined; these
+    // catch what shipped.
     var KNOWN = [
         /^css-/,                      // emotion
         /^sc-/,                       // styled-components

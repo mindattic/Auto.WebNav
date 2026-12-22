@@ -200,12 +200,6 @@ public class WebView2BrowserSurface : IBrowserSurface
     }
 
     /// <summary>
-    /// Types each character via CDP Input.dispatchKeyEvent (keyDown carrying the character in
-    /// its "text" field, then keyUp) — the same real-trusted-input technique as
-    /// <see cref="ClickAtPointAsync"/>, applied to the keyboard. Targets whatever element
-    /// currently has focus — the caller must focus the field first.
-    /// </summary>
-    /// <summary>
     /// A full Enter press with the virtual key code populated — pages listening for
     /// keydown keyCode 13 (search boxes, Enter-to-submit forms) only react to this shape,
     /// not to a bare text-carrying key event.
@@ -234,6 +228,12 @@ public class WebView2BrowserSurface : IBrowserSurface
         await WithTimeout(core.CallDevToolsProtocolMethodAsync("Input.dispatchKeyEvent", up), "CallDevToolsProtocolMethodAsync(Enter keyUp)", ct);
     }
 
+    /// <summary>
+    /// Types each character via CDP Input.dispatchKeyEvent (keyDown carrying the character in
+    /// its "text" field, then keyUp) — the same real-trusted-input technique as
+    /// <see cref="ClickAtPointAsync"/>, applied to the keyboard. Targets whatever element
+    /// currently has focus — the caller must focus the field first.
+    /// </summary>
     public async Task TypeTextAsync(string text, CancellationToken ct)
     {
         foreach (var c in text)
