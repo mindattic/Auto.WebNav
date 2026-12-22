@@ -12,6 +12,11 @@ what changed and what a consumer must do about it. Current version: **6.0.0**.
 
 ## Moving to 6.0.0
 
+**Added:** an app whose pages WebView2 does not host can be observed and recorded (AWN2-T60).
+`InstanceRegistry`, in `AutoWebNav`, is the Live Observation registration on its own; `LiveObservation`
+now delegates to it, with the same members, file and folder. `SessionRecording.AttachCdpAsync` records a
+page over its DevTools port and returns a `CdpAttachment`. See `docs/overview.md`, "Without WebView2".
+
 **Moved:** `BrowserActions.WaitForSettleAsync` is now `BrowserFormHelpers.WaitForSettleAsync`, beside
 the processing check it polls (AWN2-T47). Same parameters, same result.
 

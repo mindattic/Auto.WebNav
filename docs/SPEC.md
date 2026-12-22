@@ -99,7 +99,8 @@ Status is **built** (closed ticket, with evidence) or **MS-90**, the active mile
   Evidence: 9685ff7; `harvest.js`.
 - **Built membrane of E2**: AWN2-T44, the document-start toolkit bundle (`ToolkitScripts`) and the one JSON wire
   (`WebNavJson`) that F2.1, F2.2 and F2.3 share.
-- **Debt**: AWN2-T45 (harvest picking out of `recorder.js`), AWN2-T46 (one frame transport; requires T45).
+- **Debt, paid in 6.0.0**: AWN2-T45 (harvest picking in its own `pick.js`), AWN2-T46 (`frames.js` is one transport;
+  `resolver.js`, `act.js` and `harvest.js` hold what travels over it).
 
 ### E3. Observability — AWN2-T30 — built
 #### F3.1 Live Observation and session records — AWN2-T31 — built
@@ -111,6 +112,13 @@ Status is **built** (closed ticket, with evidence) or **MS-90**, the active mile
   As the owner, I want every host session recorded and exported through MindAttic.Export, so that each run leaves a
   reviewable record.
   Evidence: 4d6ad24, b1642b5 (4.0.0); SessionRecording.
+
+- **S3.1.3 Observe and record without WebView2** — AWN2-T60 — built
+  As a consumer app whose pages Electron hosts, I want to register with Live Observation and record a session over
+  a localhost DevTools port, so that leaving WebView2 costs neither.
+  Acceptance: given a page on a DevTools port, when it is attached by part of its URL, then its events and
+  navigations are recorded as a WebView2 pane's are; given no matching page, then attaching fails.
+  Evidence: `InstanceRegistry`, `SessionRecording.AttachCdpAsync`, `CdpAttachment`.
 
 ### E4. Packaging and lanes — AWN2-T34 — built
 #### F4.1 Packages and off-screen lanes — AWN2-T35 — built
@@ -126,9 +134,9 @@ Status is **built** (closed ticket, with evidence) or **MS-90**, the active mile
   As a consumer app, I want one browser session per named profile, each with its own user-data folder, so that
   logins never cross.
   Evidence: 9685ff7; `IBrowserSurfaceFactory`.
-- **Debt and fixes (build-up comb, MAT-T484)**: AWN2-T47 (settle-wait beside the form helpers), AWN2-T48 (lanes take
-  an observation hook instead of LiveObservation), AWN2-T49 (the drifted quickload hook copy removed), AWN2-T50 (stale
-  paths and an orphan comment), fixes AWN2-T51 (form helpers survive a null result) and AWN2-T52 (upload has a
+- **Debt and fixes (build-up comb, MAT-T484)**: AWN2-T47 (settle-wait beside the form helpers, built), AWN2-T48
+  (lanes take an `ILaneObserver` instead of LiveObservation, built), AWN2-T49 (the drifted quickload hook copy removed,
+  open, waits for MAT-T490), AWN2-T50 (stale paths and an orphan comment, built), fixes AWN2-T51 (form helpers survive a null result) and AWN2-T52 (upload has a
   timeout and cancel, as S1.1.1 claims).
 
 ### E5. Polish and release 5.0 — AWN2-T4 — MS-90
@@ -159,7 +167,7 @@ Consumers on 4.0.0 can see the gap and know how to move; this is the polish-and-
 ## 6. Interfaces and dependencies
 - **Platform owners it relies on** (`docs/ECOSYSTEM.md`): documents (session recordings): MindAttic.Export.
 - **Uses:** Microsoft WebView2, MindAttic.Export (session recordings).
-- **Used by:** Automata (5.0.0), JobHunt, KdpPublish and MindAttic.Browser (4.0.0).
+- **Used by:** Auto.GamePlay and Automata (5.0.0), JobHunt, KdpPublish, MindAttic.Browser and PlayPublish (4.0.0).
 
 ## 7. Release sequence
 1. **MS-90, Auto.WebNav 5.0: stable, documented, consumers know how to move** (active): epics AWN2-T4 and AWN2-T5.
@@ -171,3 +179,4 @@ Consumers on 4.0.0 can see the gap and know how to move; this is the polish-and-
 | 2026-11-30 | Specification written from overview, BIBLE, the code and the ticket history; built work filed as AWN2-T17..T37; docs tasks retargeted to docs/overview.md | MAT-T390 |
 | 2026-11-30 | MAT-T462 single-source pass: 4 renamed, 0 buckets, 1 requires added; place in the ecosystem and platform owners named | MAT-T467 |
 | 2026-12-01 | Build-up plan phase: comb 26 of 39 to 39 of 39; built F2.3 and stories AWN2-T38 to T43, membrane T44; debt T45 to T50; fixes T51, T52 | MAT-T484 |
+| 2026-12-22 | Debt T45 to T48 and T50 paid; S3.1.3 added for PlayPublish's Electron port; version 6.0.0 | AWN2-T60 |

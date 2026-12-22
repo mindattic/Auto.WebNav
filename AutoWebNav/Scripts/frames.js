@@ -165,9 +165,13 @@
     }
 
     /// Hand something to the host from wherever this document is: up the bridge from a frame, and out
-    /// through WebView2's own channel from the top document, the only one with a host listening.
+    /// from the top document, the only one with a host listening. That is WebView2's own channel, the
+    /// binding a host attached over DevTools adds (SessionRecording.AttachCdpAsync), or both.
     function toHost(payload) {
         if (postUp(payload)) return;
+        if (typeof window.__awnHostPost === 'function') {
+            try { window.__awnHostPost(JSON.stringify(payload)); } catch (e) { /* it has detached */ }
+        }
         try { window.chrome.webview.postMessage(payload); } catch (e) { /* no host to tell */ }
     }
 

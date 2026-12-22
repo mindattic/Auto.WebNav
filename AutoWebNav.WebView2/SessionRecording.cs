@@ -37,6 +37,7 @@ public sealed class SessionRecording : IDisposable
     };
 
     private readonly List<RecorderEvent> events = [];
+    private readonly List<CdpAttachment> attachments = [];
     private readonly object gate = new();
     private readonly Timer timer;
     private readonly DateTimeOffset startedAt = DateTimeOffset.Now;
@@ -49,7 +50,9 @@ public sealed class SessionRecording : IDisposable
     public string OutputPath { get; }
 
     /// <summary>Raised for every captured event, after it is recorded — for a host that wants to
-    /// show or forward it live.</summary>
+    /// show or forward it live. Raised on WebView2's own thread for a pane attached with
+    /// <see cref="AttachAsync"/>, and on a pool thread for one attached with
+    /// <see cref="AttachCdpAsync"/>.</summary>
     public event Action<string, RecorderEvent>? EventCaptured;
 
     /// <param name="app">Prefixes the file name: <c>&lt;app&gt;-session-&lt;yyyyMMdd-HHmmss&gt;</c>.</param>
@@ -87,14 +90,50 @@ public sealed class SessionRecording : IDisposable
         // And the document already loaded, if any (frames already present catch up on their next load).
         try { await core.ExecuteScriptAsync(SessionFlagJs); } catch { /* no document yet */ }
 
-        core.WebMessageReceived += (_, args) =>
-        {
-            var evt = RecorderSession.TryParseEvent(args.WebMessageAsJson);
-            if (evt != null) Add(pane, evt);
-        };
+        core.WebMessageReceived += (_, args) => AddMessage(pane, args.WebMessageAsJson);
         // Navigation is captured from the host side: a page can't reliably observe its own unload.
-        core.NavigationCompleted += (_, _) =>
-            Add(pane, new RecorderEvent { Kind = "navigate", Url = core.Source, Ts = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() });
+        core.NavigationCompleted += (_, _) => AddNavigation(pane, core.Source);
+    }
+
+    /// <summary>
+    /// The same recording for a page WebView2 does not host: attaches over the DevTools port the page's
+    /// browser has open on 127.0.0.1 (Electron's <c>--remote-debugging-port</c>), and captures until
+    /// that page closes or this session ends. Needs no WebView2 Runtime.
+    /// </summary>
+    /// <param name="pane">A short name for the pane, for <see cref="EventCaptured"/>.</param>
+    /// <param name="port">The DevTools port on 127.0.0.1.</param>
+    /// <param name="urlContains">Picks the page by part of its URL. Throws
+    /// <see cref="InvalidOperationException"/> when no page matches; it never settles for another one.</param>
+    /// <param name="installToolkit">As for <see cref="AttachAsync"/>: false when something else already
+    /// installs <see cref="ToolkitScripts.DocumentStartJs"/> in this page.</param>
+    /// <param name="ct">Cancels attaching. Dispose the result to stop recording.</param>
+    /// <returns>The attachment, whose <see cref="CdpAttachment.Completion"/> says when the page has
+    /// closed and is worth attaching to again.</returns>
+    public async Task<CdpAttachment> AttachCdpAsync(
+        string pane, int port, string urlContains, bool installToolkit, CancellationToken ct = default)
+    {
+        string[] scripts = installToolkit
+            ? [ToolkitScripts.DocumentStartJs, SessionFlagJs, ToolkitScripts.RecorderJs]
+            : [SessionFlagJs, ToolkitScripts.RecorderJs];
+        // The page is usually loaded already, so it gets the toolkit now too, unless an earlier
+        // attachment left it there.
+        var now = installToolkit
+            ? $"if (!window.__automataFrames) {{\n{ToolkitScripts.DocumentStartJs}\n}}\n{SessionFlagJs}\n{ToolkitScripts.RecorderJs}"
+            : $"{SessionFlagJs}\n{ToolkitScripts.RecorderJs}";
+
+        var attachment = await CdpAttachment.AttachAsync(port, urlContains, scripts, now,
+            json => AddMessage(pane, json), url => AddNavigation(pane, url), ct).ConfigureAwait(false);
+        lock (gate)
+        {
+            if (!disposed)
+            {
+                attachments.RemoveAll(a => a.Completion.IsCompleted);
+                attachments.Add(attachment);
+                return attachment;
+            }
+        }
+        attachment.Dispose();
+        throw new ObjectDisposedException(nameof(SessionRecording));
     }
 
     /// <summary>Writes the recording now if anything was captured since the last write.</summary>
@@ -124,14 +163,26 @@ public sealed class SessionRecording : IDisposable
     /// <summary>Final write; call when the app's window closes.</summary>
     public void Dispose()
     {
+        CdpAttachment[] attached;
         lock (gate)
         {
             if (disposed) return;
             disposed = true;
+            attached = [.. attachments];
         }
+        foreach (var attachment in attached) attachment.Dispose();
         timer.Dispose();
         Flush();
     }
+
+    private void AddMessage(string pane, string json)
+    {
+        var evt = RecorderSession.TryParseEvent(json);
+        if (evt != null) Add(pane, evt);
+    }
+
+    private void AddNavigation(string pane, string url) =>
+        Add(pane, new RecorderEvent { Kind = "navigate", Url = url, Ts = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() });
 
     private void Add(string pane, RecorderEvent evt)
     {

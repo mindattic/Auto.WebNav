@@ -2,7 +2,7 @@
 
 Shared .NET 10 browser-automation layer for WebView2 apps: hard timeouts, trusted CDP input, dialog-free file upload and a self-healing element resolver that keeps finding controls after a site redesign.
 
-![C#](https://img.shields.io/badge/language-C%23-239120) ![.NET 10](https://img.shields.io/badge/.NET-10-512BD4) ![WebView2](https://img.shields.io/badge/host-WebView2-0078D4) ![Version 5.0.0](https://img.shields.io/badge/version-5.0.0-blue) ![License MIT](https://img.shields.io/badge/license-MIT-green)
+![C#](https://img.shields.io/badge/language-C%23-239120) ![.NET 10](https://img.shields.io/badge/.NET-10-512BD4) ![WebView2](https://img.shields.io/badge/host-WebView2-0078D4) ![Version 6.0.0](https://img.shields.io/badge/version-6.0.0-blue) ![License MIT](https://img.shields.io/badge/license-MIT-green)
 
 ```text
   your app (Automata, KdpPublish, JobHunt ...)
@@ -24,6 +24,15 @@ Shared .NET 10 browser-automation layer for WebView2 apps: hard timeouts, truste
         v
   a live WebView2 page, driven over the Chrome DevTools Protocol
 ```
+
+## What changed in 6.0
+
+- Apps without WebView2 can register with Live Observation (`InstanceRegistry`) and record a session over a DevTools port (`SessionRecording.AttachCdpAsync`).
+- `BrowserActions.WaitForSettleAsync` is `BrowserFormHelpers.WaitForSettleAsync`.
+- `OffscreenWebView2Factory` takes any `ILaneObserver`; `LiveObservation` is one.
+- The page toolkit's frame bridge carries messages only; picking and forwarded actions have their own scripts.
+
+[UPGRADING.md](UPGRADING.md) has what a consumer must change.
 
 ## What changed in 5.0
 
@@ -47,7 +56,7 @@ window every time a consumer's tick opened one (AWN-T15). Interactive panes alre
 Each moves whenever its own repo schedules the work; [UPGRADING.md](UPGRADING.md) says what every major
 version asks of it.
 
-To check this table against the workspace, run `tools\consumers.ps1`. It reads every tracked
+To check this table against the workspace, run [`tools\consumers.ps1`](../tools/consumers.ps1). It reads every tracked
 `*.csproj` in the workspace's repos (the folder holding this repo, or `-Root <path>`) for `PackageReference`s to
 `AutoWebNav` or `AutoWebNav.WebView2`, including central versions from `Directory.Packages.props`, and
 prints repo, project, package and version, flagging `OUTDATED` anything below the version in
@@ -73,8 +82,8 @@ powershell -ExecutionPolicy Bypass -File tools\consumers.ps1 -OutdatedOnly
 
 | Package | Target | Contents |
 |---|---|---|
-| `AutoWebNav` | net10.0 | `IBrowserSurface`, `IBrowserSurfaceFactory` and `IBrowserSession`, `ElementFingerprint` and `FingerprintResolver`, `BrowserActions`, `BrowserFormHelpers`, `ToolkitScripts`, `WebNavJson`, `PageDeclutter`, `KnownFolders`, the `Recording` namespace |
-| `AutoWebNav.WebView2` | net10.0-windows | `WebView2BrowserSurface`, `DomFileInjector`, `OffscreenWebView2Factory`, `RecorderSession` |
+| `AutoWebNav` | net10.0 | `IBrowserSurface`, `IBrowserSurfaceFactory` and `IBrowserSession`, `ElementFingerprint` and `FingerprintResolver`, `BrowserActions`, `BrowserFormHelpers`, `ToolkitScripts`, `WebNavJson`, `PageDeclutter`, `KnownFolders`, `InstanceRegistry`, the `Recording` namespace |
+| `AutoWebNav.WebView2` | net10.0-windows | `WebView2BrowserSurface`, `DomFileInjector`, `OffscreenWebView2Factory`, `RecorderSession`, `LiveObservation`, `SessionRecording`, `CdpAttachment` |
 
 `AutoWebNav` has no WebView2 dependency, so anything built on `IBrowserSurface` can be tested against a fake.
 
@@ -152,6 +161,29 @@ await view.EnsureCoreWebView2Async(env);
 await sessionRecording.AttachAsync("board", view.CoreWebView2, installToolkit: false);
 ```
 
+### Without WebView2
+
+An app whose pages are hosted by something else, such as Electron, registers and records over the DevTools port its browser already has open. The port must be bound to 127.0.0.1.
+
+```csharp
+using AutoWebNav;            // InstanceRegistry: no WebView2 dependency
+using AutoWebNav.WebView2;   // SessionRecording: AttachCdpAsync needs the package, not the WebView2 Runtime
+
+var registry = new InstanceRegistry("PlayPublish");
+registry.Register("panel", 9373);   // panes may share a port: each page is its own target behind it
+registry.Register("board", 9373);
+
+var recording = new SessionRecording("PlayPublish");
+CdpAttachment board = await recording.AttachCdpAsync("board", 9373, "play.google.com", installToolkit: true);
+// Reloads and navigations keep the attachment. board.Completion completes when the page closes;
+// attach again if the app reopens it.
+
+recording.Dispose();   // final write; also detaches
+registry.Dispose();
+```
+
+`AttachCdpAsync` throws when no page's URL contains the text given, rather than recording some other page. The toolkit goes into every frame, cross-site ones included. A frame that was already loaded when the recording attached is captured from its next load, as with WebView2.
+
 ## Quick start
 
 Prerequisites: Windows, the .NET 10 SDK, and the WebView2 Runtime for `AutoWebNav.WebView2`.
@@ -164,10 +196,10 @@ cd AutoWebNav
 powershell -ExecutionPolicy Bypass -File tools\pack.ps1
 ```
 
-The script runs the tests first and packs only if they pass, writing `AutoWebNav.5.0.0.nupkg` and `AutoWebNav.WebView2.5.0.0.nupkg` to `C:\LocalNuGet`. Then reference them from your app:
+The script runs the tests first and packs only if they pass, writing `AutoWebNav.6.0.0.nupkg` and `AutoWebNav.WebView2.6.0.0.nupkg` to `C:\LocalNuGet`. Then reference them from your app:
 
 ```xml
-<PackageReference Include="AutoWebNav.WebView2" Version="5.0.0" />
+<PackageReference Include="AutoWebNav.WebView2" Version="6.0.0" />
 ```
 
 ## Usage
