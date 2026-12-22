@@ -33,7 +33,7 @@ namespace AutoWebNav.WebView2;
 /// a host's own control panel tells an observer what the app is doing right now.
 /// </para>
 /// </summary>
-public sealed class LiveObservation : IDisposable
+public sealed class LiveObservation : ILaneObserver, IDisposable
 {
     private static readonly JsonSerializerOptions Json = new() { WriteIndented = true };
 
@@ -115,6 +115,11 @@ public sealed class LiveObservation : IDisposable
         }
         Write();
     }
+
+    /// <summary>An off-screen lane is a pane with no preferred port.</summary>
+    CoreWebView2EnvironmentOptions? ILaneObserver.LaneOpening(string lane) => OptionsFor(lane);
+
+    void ILaneObserver.LaneClosed(string lane) => Unregister(lane);
 
     /// <summary>Removes this instance from the registry. Called when the app's window closes; a
     /// crash leaves the file behind, which the next registration (and the observer) prunes by PID.</summary>

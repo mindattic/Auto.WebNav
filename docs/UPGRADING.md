@@ -15,6 +15,11 @@ what changed and what a consumer must do about it. Current version: **6.0.0**.
 **Moved:** `BrowserActions.WaitForSettleAsync` is now `BrowserFormHelpers.WaitForSettleAsync`, beside
 the processing check it polls (AWN2-T47). Same parameters, same result.
 
+**Changed:** `OffscreenWebView2Factory`'s optional second parameter is an `ILaneObserver` named
+`observer`, not a `LiveObservation` named `observation` (AWN2-T48). `LiveObservation` implements it, so
+`new OffscreenWebView2Factory(root, observation)` compiles and behaves as before; only a call that
+names the argument changes.
+
 **What a consumer must change:** replace `BrowserActions.WaitForSettleAsync(` with
 `BrowserFormHelpers.WaitForSettleAsync(`. Automata's `ReplayEngine` is the only known caller.
 

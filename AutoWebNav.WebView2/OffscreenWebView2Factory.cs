@@ -22,14 +22,13 @@ namespace AutoWebNav.WebView2;
 /// registration, which uses an interactive token deliberately.
 /// </para>
 /// <para>
-/// <b>Live Observation.</b> Pass the app's own <see cref="LiveObservation"/> instance to make every
-/// lane this factory creates show up as a pane in the shared instance registry, with its own CDP
-/// port — the same mechanism an on-screen host window already uses, so <c>tools/awn-observe.mjs</c>
-/// or any other CDP client can attach to an already-running off-screen lane. Omit it (the default)
-/// to keep today's behaviour: a lane with no CDP port, invisible to external observers.
+/// <b>Observation.</b> Pass an <see cref="ILaneObserver"/> to be told as each lane opens and closes,
+/// and to supply its browser arguments. A host app passes the same observer its on-screen windows
+/// use, which is what makes an already-running lane visible to <c>tools/awn-observe.mjs</c> or any
+/// other CDP client. Omit it (the default) for a lane with no CDP port, invisible from outside.
 /// </para>
 /// </summary>
-public sealed class OffscreenWebView2Factory(string profileRoot, LiveObservation? observation = null) : IBrowserSurfaceFactory
+public sealed class OffscreenWebView2Factory(string profileRoot, ILaneObserver? observer = null) : IBrowserSurfaceFactory
 {
     // Far enough off-screen that no plausible monitor arrangement shows it, while still being a
     // real window with real bounds.
@@ -46,7 +45,7 @@ public sealed class OffscreenWebView2Factory(string profileRoot, LiveObservation
         var userDataFolder = Path.Combine(profileRoot, SafeFolder(profileKey));
         Directory.CreateDirectory(userDataFolder);
 
-        var host = new SessionHost(name, profileKey, userDataFolder, observation);
+        var host = new SessionHost(name, profileKey, userDataFolder, observer);
         await host.StartAsync(ct);
         return host;
     }
@@ -63,7 +62,7 @@ public sealed class OffscreenWebView2Factory(string profileRoot, LiveObservation
     /// it. Everything WebView2 touches happens on that thread; the surface's own calls are already
     /// async and marshalled by WebView2 itself.
     /// </summary>
-    private sealed class SessionHost(string name, string profileKey, string userDataFolder, LiveObservation? observation) : IBrowserSession
+    private sealed class SessionHost(string name, string profileKey, string userDataFolder, ILaneObserver? observer) : IBrowserSession
     {
         private readonly TaskCompletionSource<IBrowserSurface> ready =
             new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -113,7 +112,7 @@ public sealed class OffscreenWebView2Factory(string profileRoot, LiveObservation
         {
             try
             {
-                var options = observation?.OptionsFor(name);
+                var options = observer?.LaneOpening(name);
                 var environment = await CoreWebView2Environment.CreateAsync(userDataFolder: userDataFolder, options: options);
                 controller = await environment.CreateCoreWebView2ControllerAsync(hwnd);
                 // Any "open in new window" request (target="_blank", window.open(), etc.) redirects
@@ -146,7 +145,7 @@ public sealed class OffscreenWebView2Factory(string profileRoot, LiveObservation
             stopping.Cancel();
             if (hwnd != IntPtr.Zero) PostMessage(hwnd, WM_CLOSE, IntPtr.Zero, IntPtr.Zero);
             stopping.Dispose();
-            observation?.Unregister(name);
+            observer?.LaneClosed(name);
             return ValueTask.CompletedTask;
         }
 
