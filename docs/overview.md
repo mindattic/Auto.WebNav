@@ -37,16 +37,18 @@ window every time a consumer's tick opened one (AWN-T15). Interactive panes alre
 
 | Consumer | Version |
 |---|---|
+| Auto.GamePlay | 5.0.0 |
 | Automata | 5.0.0 |
 | JobHunt | 4.0.0 |
 | KdpPublish | 4.0.0 |
 | MindAttic.Browser | 4.0.0 |
+| PlayPublish | 4.0.0 |
 
-Automata has moved to 5.0.0; the other three are still on 4.0.0 and can move whenever their own repo
-schedules the work — nothing in 5.0 forces an immediate upgrade.
+Each moves whenever its own repo schedules the work; [UPGRADING.md](UPGRADING.md) says what every major
+version asks of it.
 
-To check this table against the workspace, run `tools\consumers.ps1`. It scans every `*.csproj` under
-the workspace (the folder holding this repo, or `-Root <path>`) for `PackageReference`s to
+To check this table against the workspace, run `tools\consumers.ps1`. It reads every tracked
+`*.csproj` in the workspace's repos (the folder holding this repo, or `-Root <path>`) for `PackageReference`s to
 `AutoWebNav` or `AutoWebNav.WebView2`, including central versions from `Directory.Packages.props`, and
 prints repo, project, package and version, flagging `OUTDATED` anything below the version in
 `Directory.Build.props`. `-OutdatedOnly` lists just those.

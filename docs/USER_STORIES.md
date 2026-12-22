@@ -82,3 +82,4 @@ _Nothing recorded yet._
 | AWN2-T59 | 2026-12-07 | chore | open | Where a non-epic ticket filed without a parent is seated and flagged, so none enters the plan unseated; move its children to where they really belong | — |
 | AWN2-T60 | 2026-12-19 | feature | open | AutoWebNav registers Live Observation panes and attaches SessionRecording over a localhost CDP page target without WebView2, for PlayPublish's Electron UiHost (PP-T19) | — |
 | AWN2-T61 | 2026-12-19 | feature | wont-do | AutoWebNav registers Live Observation panes and attaches SessionRecording over a localhost CDP page target without WebView2, for PlayPublish's Electron UiHost (PP-T19) | — |
+| AWN2-T62 | 2026-12-22 | fix | open | tools/consumers.ps1 takes over two minutes because it walks every folder of every repo; it lists each repo's tracked projects through git instead, and the overview's consumer table names all six consumers | — |

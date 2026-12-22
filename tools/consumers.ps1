@@ -8,8 +8,10 @@
 .DESCRIPTION
     Walks the workspace (by default the folder that holds this repo) for *.csproj files and reads their
     PackageReference items. A reference with no Version of its own (central package management) takes
-    the version from the nearest Directory.Packages.props above it. bin, obj, node_modules, .git and
-    other build-output folders are skipped. AutoWebNav's own projects are not listed.
+    the version from the nearest Directory.Packages.props above it. A repo's projects come from
+    `git ls-files`, so only tracked projects are listed and its asset and build trees are never walked;
+    a folder that is not a repo is walked, skipping bin, obj, node_modules and other build output.
+    AutoWebNav's own projects are not listed.
 
 .EXAMPLE
     powershell -ExecutionPolicy Bypass -File tools\consumers.ps1
@@ -40,14 +42,28 @@ function ConvertTo-PackageVersion([string]$text) {
 }
 $current = ConvertTo-PackageVersion $currentText
 
-# Collects *.csproj under $dir, pruning build-output folders and links so big trees stay fast.
+# The tracked *.csproj files of the repo at $dir. Asking git reads its index instead of the disk, which
+# is what keeps a workspace of Unity and Unreal trees to seconds.
+function Get-TrackedProjects([string]$dir) {
+    $paths = & git -C $dir -c core.quotepath=off ls-files -- '*.csproj'
+    if ($LASTEXITCODE -ne 0) { Write-Warning "git could not list $dir"; return }
+    foreach ($path in $paths) {
+        if (@($path.Split('/') | Where-Object { $skipDirs -contains $_ }).Count) { continue }
+        $full = Join-Path $dir $path.Replace('/', '\')
+        if (Test-Path -LiteralPath $full) { Get-Item -LiteralPath $full }
+    }
+}
+
+# Collects *.csproj under $dir: a repo below it answers through git, anything else is walked, pruning
+# build-output folders and links.
 function Find-Projects([string]$dir) {
     $items = Get-ChildItem -LiteralPath $dir -Force -ErrorAction SilentlyContinue
     foreach ($item in $items) {
         if ($item.PSIsContainer) {
             if ($skipDirs -contains $item.Name -or $item.Name.EndsWith('.worktrees')) { continue }
             if ($item.Attributes -band [IO.FileAttributes]::ReparsePoint) { continue }
-            Find-Projects $item.FullName
+            if (Test-Path -LiteralPath (Join-Path $item.FullName '.git')) { Get-TrackedProjects $item.FullName }
+            else { Find-Projects $item.FullName }
         } elseif ($item.Extension -eq '.csproj') {
             $item
         }
