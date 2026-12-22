@@ -84,6 +84,7 @@ public class FingerprintResolver
         {{ToolkitScripts.FingerprintJs}}
         {{ToolkitScripts.ResolverJs}}
         {{ToolkitScripts.FramesJs}}
+        {{ToolkitScripts.ActJs}}
         return window.__automataResolve({{fpJson}}, {{optsJson}});
         })()
         """;

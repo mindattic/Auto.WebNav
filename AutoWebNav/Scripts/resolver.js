@@ -366,11 +366,57 @@
         };
     }
 
-    /// The cascade, this document only. What frames.js calls on a frame that was asked whether it
-    /// holds the element.
+    /// The cascade, this document only.
     window.__automataResolveLocal = resolveLocal;
 
     function frames() { return window.__automataFrames || null; }
+
+    /// Ask every unreachable child for this fingerprint, in parallel. Resolves to a result object in
+    /// THIS document's coordinates, or null when no child has it.
+    function askResolve(fp, opts) {
+        return frames().askAll('resolve', function () { return { fp: fp, opts: opts }; }).then(function (answers) {
+            var hits = answers.filter(function (a) { return a.result && a.result.found; });
+            if (!hits.length) return null;
+            // Two frames both holding the element is the frame-level shape of the same near-tie the
+            // scoring pass refuses to guess at. Report it rather than pick the first one.
+            if (hits.length > 1) {
+                return { found: false, unique: false, ambiguous: true, candidateCount: hits.length };
+            }
+
+            var hit = hits[0];
+            // The element scrolled itself into the middle of ITS OWN viewport, which says nothing
+            // about where that viewport sits in this one — so bring the frame into view too, and
+            // only then measure where it landed.
+            try { hit.kid.el.scrollIntoView({ block: 'center', inline: 'center' }); } catch (e) { /* fixed-position frames */ }
+
+            var box = window.__automataViewportRect(hit.kid.el);
+            var dx = box.left + (hit.kid.el.clientLeft || 0);
+            var dy = box.top + (hit.kid.el.clientTop || 0);
+
+            frames().resolvedFrame = hit.kid.el;
+            var out = {};
+            for (var k in hit.result) if (Object.prototype.hasOwnProperty.call(hit.result, k)) out[k] = hit.result[k];
+            out.centerX = hit.result.centerX + dx;
+            out.centerY = hit.result.centerY + dy;
+            out.frameDepth = (hit.result.frameDepth || 0) + 1;
+            return out;
+        });
+    }
+
+    /// This document's answer when its parent asks whether it holds an element.
+    var clients = window.__automataFrameClients = window.__automataFrameClients || {};
+    clients.resolve = {
+        onRequest: function (msg, reply) {
+            var opts = msg.opts || {};
+            var local = resolveLocal(msg.fp, opts);
+            if (local.found) { frames().resolvedFrame = null; reply(local); return; }
+            // Not here — but perhaps in one of MY unreachable children. The same walk, one level
+            // down, and the answer comes back through this frame with this frame's offsets added.
+            askResolve(msg.fp, opts).then(
+                function (deep) { reply(deep || local); },
+                function () { reply(local); });
+        }
+    };
 
     /// What the host calls. One try here; if that fails and this document holds frames it cannot
     /// read into, one round of asking them — which cannot finish inside this call, so it reports
@@ -402,7 +448,7 @@
         var state = window.__automataDeepResolve;
         if (!state || state.sig !== sig) {
             state = window.__automataDeepResolve = { sig: sig, done: false, result: null };
-            f.askResolve(fp, opts).then(
+            askResolve(fp, opts).then(
                 function (r) { state.result = r; state.done = true; },
                 function () { state.result = null; state.done = true; });
             return JSON.stringify(waiting());

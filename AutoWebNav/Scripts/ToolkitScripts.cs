@@ -32,8 +32,13 @@ public static class ToolkitScripts
     /// </summary>
     public static string ClosedRootsJs { get; } = Load("closed.js");
 
-    /// <summary>Talks to the copy of the resolver running inside a cross-origin frame.</summary>
+    /// <summary>The message bridge between this document and the frames it cannot read into. Carries
+    /// the other scripts' questions; knows nothing about what they ask.</summary>
     public static string FramesJs { get; } = Load("frames.js");
+
+    /// <summary>Runs a forwarded action inside the frame that holds the element
+    /// (<see cref="BrowserActions"/>).</summary>
+    public static string ActJs { get; } = Load("act.js");
 
     /// <summary>One-shot harvest picking (<c>window.__automataRecorder.pick</c>). Installed as part of
     /// <see cref="RecorderJs"/>; on its own only for a host that picks and never records.</summary>
@@ -69,12 +74,12 @@ public static class ToolkitScripts
     /// </para>
     /// <para>
     /// Ordering is the file order: the registry first, then stability, which both fingerprint.js and
-    /// harvest.js read, then the resolver, then the bridge that calls into it, then the harvester —
-    /// which uses the resolver's root walk.
+    /// harvest.js read, then the resolver, then the bridge its questions travel over, then the action
+    /// forwarder, then the harvester — which uses the resolver's root walk.
     /// </para>
     /// </summary>
     public static string DocumentStartJs { get; } = string.Join(
-        Environment.NewLine, ClosedRootsJs, StabilityJs, FingerprintJs, ResolverJs, FramesJs, HarvestJs);
+        Environment.NewLine, ClosedRootsJs, StabilityJs, FingerprintJs, ResolverJs, FramesJs, ActJs, HarvestJs);
 
     private static string Load(string fileName)
     {

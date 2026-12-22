@@ -1,5 +1,10 @@
 // Reaches into iframes whose documents this document is not allowed to read. Embedded resource in
-// AutoWebNav; requires resolver.js (for __automataResolveLocal and __automataReachableRoots).
+// AutoWebNav; requires resolver.js (for __automataReachableRoots).
+//
+// This file is the TRANSPORT and nothing else: which frames there are, a question and its answer, an
+// announcement up, an announcement down. What is worth asking belongs to the feature that asks it, in
+// that feature's own script: resolver.js resolves through a frame, act.js acts in one, harvest.js
+// calls a harvest in one, recorder.js and pick.js announce through them all.
 //
 // resolver.js walks every root it CAN see — the document, open shadow roots, same-origin frames.
 // A cross-origin frame is not one of those: `frame.contentDocument` throws, and no selector, however
@@ -23,12 +28,6 @@
 //
 //   * A frame with NO scripting — `sandbox` without `allow-scripts` — never runs our copy and
 //     therefore never answers. Nothing else could reach in there either; it has no script at all.
-//   * Forwarding an ACTION means shipping a function body into the frame and calling `new Function`
-//     on it. A frame whose CSP forbids `unsafe-eval` refuses that, and the step fails saying so.
-//     The RESOLVE half never evals anything, so finding an element in such a frame still works —
-//     which is exactly the information a person needs to know where the wall is. The top document's
-//     own path never goes near this: its action body is inlined into the evaluated script, as it
-//     always was, so a strict CSP on the page itself changes nothing that used to work.
 //   * Messages go out with a targetOrigin of '*', because the whole point is that we do not know
 //     the child's origin. The payload is the fingerprint the user recorded off that very page.
 (function () {
@@ -53,7 +52,9 @@
 
     // Who uses this bridge, by name. Each feature's own script puts itself here:
     //
-    //   onCommand(payload)   a command announced from above has reached this document
+    //   onRequest(msg, reply)   the parent asked this document something with op = the client's name;
+    //                           reply(result) answers it, now or later
+    //   onCommand(payload)      a command announced from above has reached this document
     //
     // Made by whichever script runs first, so no script depends on another having run before it, and
     // keyed by name, so a script injected again replaces its entry instead of adding a second one.
@@ -86,6 +87,16 @@
         return out;
     }
 
+    /// Put the same question to every unreachable child, in parallel. Resolves to one entry per
+    /// child, { kid, result }, with a null result for a child that never answered.
+    function askAll(op, makePayload) {
+        return Promise.all(unreachable().map(function (kid) {
+            return ask(kid.win, op, makePayload()).then(
+                function (r) { return { kid: kid, result: r }; },
+                function () { return { kid: kid, result: null }; });
+        }));
+    }
+
     /// EVERY child frame of this document, reachable or not.
     ///
     /// The resolve path only ever wants the ones it cannot read into; the recorder wants all of
@@ -115,7 +126,9 @@
         return false;
     }
 
-    function send(win, payload) {
+    /// Ask one child frame's client `op` something. Resolves to its answer; rejects when none comes.
+    function ask(win, op, payload) {
+        payload.op = op;
         var id = KEY + '#' + (++seq);
         payload.__automata = KEY;
         payload.id = id;
@@ -138,74 +151,6 @@
                 delete pending[id];
                 reject(e);
             }
-        });
-    }
-
-    /// The frame element the last successful deep resolve went through — the DIRECT child on the
-    /// path, not the frame the element ended up in. Each hop knows only its own next step, which is
-    /// all it needs: an action is forwarded the same way the resolve came back.
-    var resolvedFrame = null;
-
-    /// Ask every unreachable child for this fingerprint, in parallel. Resolves to a result object in
-    /// THIS document's coordinates, or null when no child has it.
-    function askResolve(fp, opts) {
-        var kids = unreachable();
-        if (!kids.length) return Promise.resolve(null);
-
-        var calls = kids.map(function (kid) {
-            return send(kid.win, { op: 'resolve', fp: fp, opts: opts || {} }).then(
-                function (r) { return (r && r.found) ? { kid: kid, result: r } : null; },
-                function () { return null; });
-        });
-
-        return Promise.all(calls).then(function (answers) {
-            var hits = answers.filter(function (a) { return a !== null; });
-            if (!hits.length) return null;
-            // Two frames both holding the element is the frame-level shape of the same near-tie the
-            // scoring pass refuses to guess at. Report it rather than pick the first one.
-            if (hits.length > 1) {
-                return { found: false, unique: false, ambiguous: true, candidateCount: hits.length };
-            }
-
-            var hit = hits[0];
-            // The element scrolled itself into the middle of ITS OWN viewport, which says nothing
-            // about where that viewport sits in this one — so bring the frame into view too, and
-            // only then measure where it landed.
-            try { hit.kid.el.scrollIntoView({ block: 'center', inline: 'center' }); } catch (e) { /* fixed-position frames */ }
-
-            var box = window.__automataViewportRect(hit.kid.el);
-            var dx = box.left + (hit.kid.el.clientLeft || 0);
-            var dy = box.top + (hit.kid.el.clientTop || 0);
-
-            resolvedFrame = hit.kid.el;
-            var out = {};
-            for (var k in hit.result) if (Object.prototype.hasOwnProperty.call(hit.result, k)) out[k] = hit.result[k];
-            out.centerX = hit.result.centerX + dx;
-            out.centerY = hit.result.centerY + dy;
-            out.frameDepth = (hit.result.frameDepth || 0) + 1;
-            return out;
-        });
-    }
-
-    /// Ask every unreachable child to run one of the injected toolkit's own functions, by NAME.
-    ///
-    /// The name is looked up on the frame's `window`, never evaluated — so unlike a forwarded
-    /// action body this needs no `new Function` and works under any Content-Security-Policy. It is
-    /// how a harvest reaches into a frame: `__automataHarvest` is already in there, it just has to
-    /// be told to run.
-    ///
-    /// Resolves to the first child whose answer `accept` likes, or null.
-    function askCall(fn, args, accept) {
-        var kids = unreachable();
-        if (!kids.length) return Promise.resolve(null);
-        var calls = kids.map(function (kid) {
-            return send(kid.win, { op: 'call', fn: fn, args: args }).then(
-                function (r) { return (typeof r === 'string' && accept(r)) ? r : null; },
-                function () { return null; });
-        });
-        return Promise.all(calls).then(function (answers) {
-            for (var i = 0; i < answers.length; i++) if (answers[i] !== null) return answers[i];
-            return null;
         });
     }
 
@@ -233,35 +178,6 @@
         var kids = childFrames();
         for (var i = 0; i < kids.length; i++) {
             try { kids[i].win.postMessage({ __automata: KEY, down: payload }, '*'); } catch (e) { /* gone */ }
-        }
-    }
-
-    /// Forward one action to the frame the last resolve went through. Resolves to the JSON STRING
-    /// the action produced — the same text an action run in this document would have returned.
-    function askAct(spec) {
-        var frameEl = resolvedFrame;
-        if (!frameEl) return Promise.reject(new Error('nothing was resolved in a frame'));
-        var win = null;
-        try { win = frameEl.contentWindow; } catch (e) { win = null; }
-        if (!win) return Promise.reject(new Error('the frame the element was in has gone'));
-        return send(win, { op: 'act', target: spec.target, body: spec.body });
-    }
-
-    /// Run an action body here, with `el` bound. Only ever reached inside a frame that was asked to
-    /// act; the top document inlines its body instead — see the header for why that distinction
-    /// matters under a Content-Security-Policy.
-    function actHere(target, body) {
-        var el = target === 'active' ? document.activeElement : window.__automataLastResolved;
-        if (!el || !el.getBoundingClientRect) {
-            return JSON.stringify({ ok: false, error: 'no element resolved in that frame' });
-        }
-        try {
-            var out = new Function('el', body)(el);
-            return typeof out === 'string' ? out : JSON.stringify({ ok: false, error: 'the action returned nothing' });
-        } catch (e) {
-            // A frame whose CSP forbids eval lands here, and saying so is the point: the element WAS
-            // found, and only the acting is refused.
-            return JSON.stringify({ ok: false, error: 'the frame refused the action: ' + String(e && e.message || e) });
         }
     }
 
@@ -304,63 +220,9 @@
             catch (err) { /* the asker has gone; nothing to answer to */ }
         };
 
-        if (msg.op === 'resolve') {
-            var local = window.__automataResolveLocal(msg.fp, msg.opts || {});
-            if (local.found) { resolvedFrame = null; reply(local); return; }
-            // Not here — but perhaps in one of MY unreachable children. The same walk, one level
-            // down, and the answer comes back through this frame with this frame's offsets added.
-            askResolve(msg.fp, msg.opts || {}).then(
-                function (deep) { reply(deep || local); },
-                function () { reply(local); });
-            return;
-        }
-
-        if (msg.op === 'call') {
-            var fn = window[msg.fn];
-            if (typeof fn !== 'function') { reply(null); return; }
-            var here;
-            try { here = fn.apply(null, msg.args || []); } catch (err) { here = null; }
-            // Accepted here means "this frame answered". Whether the answer is any GOOD is the
-            // asker's business — it holds the accept test, and this frame has no way to know what
-            // was being looked for.
-            if (typeof here === 'string' && here.indexOf('"ok":true') >= 0) { reply(here); return; }
-            askCall(msg.fn, msg.args || [], function () { return true; }).then(
-                function (deeper) { reply(deeper !== null ? deeper : here); },
-                function () { reply(here); });
-            return;
-        }
-
-        if (msg.op === 'act') {
-            if (!resolvedFrame) { reply(actHere(msg.target, msg.body)); return; }
-            askAct({ target: msg.target, body: msg.body }).then(reply, function (err) {
-                reply(JSON.stringify({ ok: false, error: String(err && err.message || err) }));
-            });
-        }
+        var client = clients[msg.op];
+        if (client && client.onRequest) client.onRequest(msg, reply);
     }, false);
-
-    /// What an action script calls when the element it means to act on is not in this document.
-    ///
-    /// Same shape as the resolve above and for the same reason: an answer that has to travel through
-    /// a frame cannot come back inside one synchronous call, so the first call starts the errand and
-    /// says it is waiting, and the caller's next attempt collects it. The caller here is
-    /// BrowserActions, which polls a few times a second rather than twice.
-    window.__automataActInFrame = function (target, body) {
-        var sig = JSON.stringify([target, body]);
-        var state = window.__automataDeepAct;
-        if (!state || state.sig !== sig) {
-            state = window.__automataDeepAct = { sig: sig, done: false, result: null };
-            askAct({ target: target, body: body }).then(
-                function (r) { state.result = r; state.done = true; },
-                function (err) {
-                    state.result = JSON.stringify({ ok: false, error: String(err && err.message || err) });
-                    state.done = true;
-                });
-            return JSON.stringify({ ok: false, waitingOnFrames: true });
-        }
-        if (!state.done) return JSON.stringify({ ok: false, waitingOnFrames: true });
-        window.__automataDeepAct = null;
-        return state.result;
-    };
 
     /// Send something to the parent document, which passes it on until it reaches the top.
     window.__automataPostUp = postUp;
@@ -371,11 +233,13 @@
     window.__automataFrames = {
         unreachable: unreachable,
         childFrames: childFrames,
-        askResolve: askResolve,
-        askCall: askCall,
-        askAct: askAct,
+        ask: ask,
+        askAll: askAll,
         toHost: toHost,
-        get resolvedFrame() { return resolvedFrame; },
-        set resolvedFrame(v) { resolvedFrame = v; }
+
+        /// The frame element the last successful resolve went through — the DIRECT child on the path,
+        /// not the frame the element ended up in. Each hop knows only its own next step, which is all
+        /// it needs. Kept here because it outlives an injection; resolver.js sets it, act.js reads it.
+        resolvedFrame: null
     };
 })();

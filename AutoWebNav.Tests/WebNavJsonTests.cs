@@ -33,7 +33,7 @@ public class WebNavJsonTests
         {
             foreach (var part in new[] { ToolkitScripts.ClosedRootsJs, ToolkitScripts.StabilityJs,
                          ToolkitScripts.FingerprintJs, ToolkitScripts.ResolverJs, ToolkitScripts.FramesJs,
-                         ToolkitScripts.HarvestJs })
+                         ToolkitScripts.ActJs, ToolkitScripts.HarvestJs })
             {
                 Assert.That(part, Is.Not.Empty);
                 Assert.That(ToolkitScripts.DocumentStartJs, Does.Contain(part));
@@ -51,6 +51,21 @@ public class WebNavJsonTests
             Assert.That(ToolkitScripts.RecorderJs, Does.StartWith(ToolkitScripts.PickJs));
             Assert.That(ToolkitScripts.RecorderJs[ToolkitScripts.PickJs.Length..],
                 Does.Contain("clients.recorder").And.Not.Contain("__automataPick"));
+        });
+    }
+
+    // The bridge routes a request to the client named by its op. A client that lost its registration
+    // is a question a frame silently never answers.
+    [Test]
+    public void FrameBridge_CarriesNoFeature_AndEveryFeatureRegistersItsOwnClient()
+    {
+        Assert.Multiple(() =>
+        {
+            Assert.That(ToolkitScripts.ResolverJs, Does.Contain("clients.resolve = "));
+            Assert.That(ToolkitScripts.ActJs, Does.Contain("clients.act = "));
+            Assert.That(ToolkitScripts.HarvestJs, Does.Contain("clients.call = "));
+            foreach (var feature in new[] { "__automataResolveLocal", "__automataLastResolved", "__automataHarvest", "new Function" })
+                Assert.That(ToolkitScripts.FramesJs, Does.Not.Contain(feature));
         });
     }
 }

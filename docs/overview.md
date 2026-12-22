@@ -12,8 +12,8 @@ Shared .NET 10 browser-automation layer for WebView2 apps: hard timeouts, truste
   |  IBrowserSurface / IBrowserSurfaceFactory / IBrowserSession                           |
   |  ElementFingerprint + FingerprintResolver   BrowserActions   BrowserFormHelpers       |
   |  RecordingBuilder + RecordingExport         PageDeclutter    KnownFolders             |
-  |  ToolkitScripts: stability, fingerprint, resolver, harvest, closed roots, frames,     |
-  |                  recorder (injected into every frame at document creation)           |
+  |  ToolkitScripts: stability, fingerprint, resolver, harvest, pick, closed roots,       |
+  |                  frames, act, recorder (injected into every frame at creation)       |
   +---------------------------------------------------------------------------------------+
         |
         v
@@ -100,7 +100,7 @@ The first strategy with exactly one visible match wins. When none is unique, can
 
 ### The page toolkit
 
-`ToolkitScripts.DocumentStartJs` runs at document creation in every frame. It carries a closed-shadow-root registry, stability detection (which ids and classes are worth trusting), fingerprinting, the resolver, a `postMessage` bridge into cross-origin frames, and list harvesting. `ToolkitScripts.RecorderJs` adds capture of user actions, and one-shot harvest picking (`PickJs`).
+`ToolkitScripts.DocumentStartJs` runs at document creation in every frame. It carries a closed-shadow-root registry, stability detection (which ids and classes are worth trusting), fingerprinting, the resolver, a `postMessage` bridge into cross-origin frames that carries each feature's own questions, forwarded actions, and list harvesting. `ToolkitScripts.RecorderJs` adds capture of user actions, and one-shot harvest picking (`PickJs`).
 
 ### Recording (Spectator Mode)
 

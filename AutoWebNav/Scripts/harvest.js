@@ -221,6 +221,41 @@
         return JSON.stringify({ ok: true, count: out.length, rows: out, emptyFields: empty });
     };
 
+    /// Ask every unreachable child to run one of the injected toolkit's own functions, by NAME.
+    ///
+    /// The name is looked up on the frame's `window`, never evaluated — so unlike a forwarded action
+    /// body this needs no `new Function` and works under any Content-Security-Policy.
+    /// `__automataHarvest` is already in there; it just has to be told to run.
+    ///
+    /// Resolves to the first child's answer that `accept` likes, or null.
+    function askCall(fn, args, accept) {
+        return window.__automataFrames.askAll('call', function () { return { fn: fn, args: args }; }).then(function (answers) {
+            for (var i = 0; i < answers.length; i++) {
+                var r = answers[i].result;
+                if (typeof r === 'string' && accept(r)) return r;
+            }
+            return null;
+        });
+    }
+
+    /// This document's answer when its parent asks it to run one.
+    var clients = window.__automataFrameClients = window.__automataFrameClients || {};
+    clients.call = {
+        onRequest: function (msg, reply) {
+            var fn = window[msg.fn];
+            if (typeof fn !== 'function') { reply(null); return; }
+            var here;
+            try { here = fn.apply(null, msg.args || []); } catch (err) { here = null; }
+            // Accepted here means "this frame answered". Whether the answer is any GOOD is the
+            // asker's business — it holds the accept test, and this frame has no way to know what
+            // was being looked for.
+            if (typeof here === 'string' && here.indexOf('"ok":true') >= 0) { reply(here); return; }
+            askCall(msg.fn, msg.args || [], function () { return true; }).then(
+                function (deeper) { reply(deeper !== null ? deeper : here); },
+                function () { reply(here); });
+        }
+    };
+
     /// What the engine calls. One pass here; if nothing matched and this document holds frames it
     /// cannot read into, one round of asking them — which cannot finish inside this call, so it
     /// reports itself as waiting and the caller's next attempt collects the answer.
@@ -241,7 +276,7 @@
         var state = window.__automataHarvestAnswer;
         if (!state || state.sig !== sig) {
             state = window.__automataHarvestAnswer = { sig: sig, done: false, result: null };
-            frames.askCall('__automataHarvest', [spec], function (answer) {
+            askCall('__automataHarvest', [spec], function (answer) {
                 return answer.indexOf('"ok":true') >= 0;
             }).then(
                 function (r) { state.result = r; state.done = true; },

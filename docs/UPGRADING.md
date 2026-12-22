@@ -25,6 +25,12 @@ names the argument changes.
 `window.__automataRecorder.pick`, `.cancelPick` and `.isPicking` are unchanged. The two slots the
 scripts used between themselves, `window.__automataOnFrameEvent` and `window.__automataOnFrameCommand`,
 are replaced by the named registry `window.__automataFrameClients`; no consumer used them.
+`frames.js` is now only the transport (AWN2-T46): resolving through a frame lives in `resolver.js`,
+harvesting through one in `harvest.js`, and forwarded actions in the new `act.js`
+(`ToolkitScripts.ActJs`, part of `DocumentStartJs`). `window.__automataFrames` keeps `unreachable`,
+`childFrames` and `resolvedFrame`, and has `ask`, `askAll` and `toHost` in place of `askResolve`,
+`askCall` and `askAct`. Automata's `BeyondBoundaryTests` looks for `askCall` in `FramesJs`; it is in
+`HarvestJs` now.
 
 **What a consumer must change:** replace `BrowserActions.WaitForSettleAsync(` with
 `BrowserFormHelpers.WaitForSettleAsync(`. Automata's `ReplayEngine` is the only known caller.
