@@ -64,6 +64,13 @@ Status is **built** (closed ticket, with evidence) or **MS-90**, the active mile
   automation never runs at the wrong scale.
   Evidence: 9685ff7; `IBrowserSurface.SetZoomAsync`.
 
+- **S1.1.6 The same surface over a DevTools port** — AWN2-T58 — built
+  As a consumer app moving to Electron, I want `IBrowserSurface` over a localhost DevTools port, so that my
+  automation keeps working when WebView2 is gone.
+  Acceptance: given a port and a target id, when I drive the page, then every member behaves as on WebView2,
+  timeouts and cancellation included, and the pane is listed for observers.
+  Evidence: `CdpBrowserSurface`, `CdpConnection`.
+
 #### F1.2 Page helpers — AWN2-T23 — built
 - **S1.2.1 Declutter and known folders** — AWN2-T24 — built
   As a consumer app, I want to hide page clutter one selector at a time and resolve Windows known folders, so that
@@ -180,3 +187,4 @@ Consumers on 4.0.0 can see the gap and know how to move; this is the polish-and-
 | 2026-11-30 | MAT-T462 single-source pass: 4 renamed, 0 buckets, 1 requires added; place in the ecosystem and platform owners named | MAT-T467 |
 | 2026-12-01 | Build-up plan phase: comb 26 of 39 to 39 of 39; built F2.3 and stories AWN2-T38 to T43, membrane T44; debt T45 to T50; fixes T51, T52 | MAT-T484 |
 | 2026-12-22 | Debt T45 to T48 and T50 paid; S3.1.3 added for PlayPublish's Electron port; version 6.0.0 | AWN2-T60 |
+| 2026-12-22 | S1.1.6 added: the CDP surface JobHunt's Electron port needs, approved by the owner | AWN2-T58 |

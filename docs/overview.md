@@ -27,6 +27,7 @@ Shared .NET 10 browser-automation layer for WebView2 apps: hard timeouts, truste
 
 ## What changed in 6.0
 
+- `CdpBrowserSurface` drives an Electron view, or any Chromium page with a localhost DevTools port, through `IBrowserSurface`.
 - Apps without WebView2 can register with Live Observation (`InstanceRegistry`) and record a session over a DevTools port (`SessionRecording.AttachCdpAsync`).
 - `BrowserActions.WaitForSettleAsync` is `BrowserFormHelpers.WaitForSettleAsync`.
 - `OffscreenWebView2Factory` takes any `ILaneObserver`; `LiveObservation` is one.
@@ -82,7 +83,7 @@ powershell -ExecutionPolicy Bypass -File tools\consumers.ps1 -OutdatedOnly
 
 | Package | Target | Contents |
 |---|---|---|
-| `AutoWebNav` | net10.0 | `IBrowserSurface`, `IBrowserSurfaceFactory` and `IBrowserSession`, `ElementFingerprint` and `FingerprintResolver`, `BrowserActions`, `BrowserFormHelpers`, `ToolkitScripts`, `WebNavJson`, `PageDeclutter`, `KnownFolders`, `InstanceRegistry`, the `Recording` namespace |
+| `AutoWebNav` | net10.0 | `IBrowserSurface`, `IBrowserSurfaceFactory` and `IBrowserSession`, `ElementFingerprint` and `FingerprintResolver`, `BrowserActions`, `BrowserFormHelpers`, `ToolkitScripts`, `WebNavJson`, `PageDeclutter`, `KnownFolders`, `InstanceRegistry`, `CdpBrowserSurface`, `CdpConnection`, the `Recording` namespace |
 | `AutoWebNav.WebView2` | net10.0-windows | `WebView2BrowserSurface`, `DomFileInjector`, `OffscreenWebView2Factory`, `RecorderSession`, `LiveObservation`, `SessionRecording`, `CdpAttachment` |
 
 `AutoWebNav` has no WebView2 dependency, so anything built on `IBrowserSurface` can be tested against a fake.
@@ -181,6 +182,17 @@ CdpAttachment board = await recording.AttachCdpAsync("board", 9373, "play.google
 recording.Dispose();   // final write; also detaches
 registry.Dispose();
 ```
+
+`CdpBrowserSurface`, in `AutoWebNav`, drives such a page: it is `IBrowserSurface` with `WebView2BrowserSurface`'s timeouts, trusted input, upload and results, so `BrowserActions`, `FingerprintResolver` and an app's own automation run on it unchanged.
+
+```csharp
+using var browser = await CdpBrowserSurface.ConnectAsync(9367, targetId,   // or ConnectToPageAsync(port, "part of the URL")
+    setZoom: (factor, ct) => view.SetZoomFactorAsync(factor, ct),          // the app's own call to Electron; omit it and the surface can't zoom
+    observe: (registry, "board"));                                         // listed for awn-observe while attached
+await browser.NavigateAsync("https://example.com/form", ct);
+```
+
+Disposing it leaves the page open. When a surface and a recording share a page, let the surface install the toolkit and attach the recording with `installToolkit: false`.
 
 `AttachCdpAsync` throws when no page's URL contains the text given, rather than recording some other page. The toolkit goes into every frame, cross-site ones included. A frame that was already loaded when the recording attached is captured from its next load, as with WebView2.
 

@@ -37,6 +37,8 @@ are written by agents and kept on regeneration; a folder row (ending in `/`) cov
 | `AutoWebNav/AutoWebNav.csproj` | AWN2-T36 | assigned | build |
 | `AutoWebNav/BrowserActions.cs` | AWN2-T18 | assigned | F1.1 actions only since AWN2-T47 |
 | `AutoWebNav/BrowserFormHelpers.cs` | AWN2-T42 | assigned | checkbox ticking and the processing check; fix AWN2-T51 follows |
+| `AutoWebNav/CdpBrowserSurface.cs` | AWN2-T58 | assigned | the page seam over a DevTools port |
+| `AutoWebNav/CdpConnection.cs` | AWN2-T58 | assigned | the connection the surface and CdpAttachment share |
 | `AutoWebNav/ElementFingerprint.cs` | AWN2-T27 | assigned | history credit stood on reading |
 | `AutoWebNav/FingerprintResolver.cs` | AWN2-T27 | assigned | history credit stood on reading |
 | `AutoWebNav/IBrowserSurface.cs` | AWN2-T18 | assigned | the page seam; every member serves F1.1's stories (timeouts, input, upload, zoom AWN2-T41) |

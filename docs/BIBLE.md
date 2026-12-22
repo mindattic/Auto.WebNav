@@ -31,12 +31,12 @@ consumer app (Automata, JobHunt, KdpPublish, MindAttic.Browser)
    -> AutoWebNav (net10.0, no WebView2 dependency)
         IBrowserSurface / Factory / Session, ElementFingerprint + FingerprintResolver,
         BrowserActions, BrowserFormHelpers, ToolkitScripts, PageDeclutter, KnownFolders, Recording,
-        InstanceRegistry
+        InstanceRegistry, CdpBrowserSurface, CdpConnection
    -> AutoWebNav.WebView2 (net10.0-windows)
         WebView2BrowserSurface, DomFileInjector, OffscreenWebView2Factory, RecorderSession,
         LiveObservation, SessionRecording, CdpAttachment
-   -> a live WebView2 page over the Chrome DevTools Protocol (observing and recording: any Chromium page
-      with a localhost DevTools port)
+   -> a live WebView2 page over the Chrome DevTools Protocol (CdpBrowserSurface, or a recording: any
+      Chromium page with a localhost DevTools port)
 ```
 ### 4.1 Projects
 `AutoWebNav`, `AutoWebNav.WebView2`, `AutoWebNav.Tests` (NUnit, with `FakeBrowserSurface`), `tools/pack.ps1`,
