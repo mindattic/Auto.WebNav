@@ -40,4 +40,17 @@ public class WebNavJsonTests
             }
         });
     }
+
+    // Both scripts listen on document in the capture phase, where the first listener added runs
+    // first. Recorder first would write a harvest pick down as an ordinary click.
+    [Test]
+    public void RecorderBundle_PutsPickingAheadOfRecording()
+    {
+        Assert.Multiple(() =>
+        {
+            Assert.That(ToolkitScripts.RecorderJs, Does.StartWith(ToolkitScripts.PickJs));
+            Assert.That(ToolkitScripts.RecorderJs[ToolkitScripts.PickJs.Length..],
+                Does.Contain("clients.recorder").And.Not.Contain("__automataPick"));
+        });
+    }
 }

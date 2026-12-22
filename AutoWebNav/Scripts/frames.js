@@ -51,6 +51,14 @@
     var pending = {};
     var seq = 0;
 
+    // Who uses this bridge, by name. Each feature's own script puts itself here:
+    //
+    //   onCommand(payload)   a command announced from above has reached this document
+    //
+    // Made by whichever script runs first, so no script depends on another having run before it, and
+    // keyed by name, so a script injected again replaces its entry instead of adding a second one.
+    var clients = window.__automataFrameClients = window.__automataFrameClients || {};
+
     /// Every child frame of this document that our own script CANNOT read into.
     ///
     /// Searched across every reachable root rather than just `document`, so a cross-origin frame
@@ -211,6 +219,13 @@
         catch (e) { return false; }
     }
 
+    /// Hand something to the host from wherever this document is: up the bridge from a frame, and out
+    /// through WebView2's own channel from the top document, the only one with a host listening.
+    function toHost(payload) {
+        if (postUp(payload)) return;
+        try { window.chrome.webview.postMessage(payload); } catch (e) { /* no host to tell */ }
+    }
+
     /// Announce something to every frame BELOW, however deep. The other direction, and the reason
     /// it is needed: each frame's recorder has its own idea of whether recording is on, so arming
     /// one document arms one document.
@@ -268,11 +283,7 @@
         // handed to whoever is listening once it reaches the top.
         if (msg.up) {
             if (!isChild(e.source)) return;
-            if (window.parent === window) {
-                if (window.__automataOnFrameEvent) window.__automataOnFrameEvent(msg.up);
-            } else {
-                postUp(msg.up);
-            }
+            toHost(msg.up);
             return;
         }
 
@@ -280,7 +291,7 @@
         // the top reaches every frame in the page, at any depth.
         if (msg.down) {
             if (e.source !== window.parent) return;
-            if (window.__automataOnFrameCommand) window.__automataOnFrameCommand(msg.down);
+            for (var name in clients) if (clients[name].onCommand) clients[name].onCommand(msg.down);
             postDown(msg.down);
             return;
         }
@@ -351,10 +362,7 @@
         return state.result;
     };
 
-    /// Hand something to the host from wherever this document is. In the top document that is the
-    /// WebView2 bridge directly; in a frame it is a message to the parent, which repeats until it
-    /// reaches the top. The recorder calls this instead of `chrome.webview` so that one line does
-    /// not have to know which document it is in.
+    /// Send something to the parent document, which passes it on until it reaches the top.
     window.__automataPostUp = postUp;
 
     /// Send one command to every frame below this one.
@@ -366,6 +374,7 @@
         askResolve: askResolve,
         askCall: askCall,
         askAct: askAct,
+        toHost: toHost,
         get resolvedFrame() { return resolvedFrame; },
         set resolvedFrame(v) { resolvedFrame = v; }
     };

@@ -35,15 +35,22 @@ public static class ToolkitScripts
     /// <summary>Talks to the copy of the resolver running inside a cross-origin frame.</summary>
     public static string FramesJs { get; } = Load("frames.js");
 
+    /// <summary>One-shot harvest picking (<c>window.__automataRecorder.pick</c>). Installed as part of
+    /// <see cref="RecorderJs"/>; on its own only for a host that picks and never records.</summary>
+    public static string PickJs { get; } = Load("pick.js");
+
     /// <summary>
     /// Captures clicks/input/change/Enter as self-healing fingerprinted events, for Spectator Mode
     /// (<see cref="RecordingBuilder"/>). Installed as its OWN
     /// <c>AddScriptToExecuteOnDocumentCreatedAsync</c> call, after <see cref="DocumentStartJs"/> —
-    /// it calls <c>window.__automataFingerprint</c> and <c>window.__automataPickSet/Field</c>,
-    /// which that bundle must already have defined. Dormant until a host calls
-    /// <c>window.__automataRecorder.enable()</c>.
+    /// it calls <c>window.__automataFingerprint</c> and the frame bridge, which that bundle must
+    /// already have defined. Dormant until a host calls <c>window.__automataRecorder.enable()</c>.
+    /// <para>
+    /// <see cref="PickJs"/> comes first in the same install, because its listeners have to be ahead of
+    /// the recorder's: a click that indicates a harvest row must never be recorded as a click.
+    /// </para>
     /// </summary>
-    public static string RecorderJs { get; } = Load("recorder.js");
+    public static string RecorderJs { get; } = string.Join(Environment.NewLine, PickJs, Load("recorder.js"));
 
     /// <summary>
     /// The bundle a host installs at document-creation time, in every frame.

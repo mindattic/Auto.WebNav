@@ -100,7 +100,7 @@ The first strategy with exactly one visible match wins. When none is unique, can
 
 ### The page toolkit
 
-`ToolkitScripts.DocumentStartJs` runs at document creation in every frame. It carries a closed-shadow-root registry, stability detection (which ids and classes are worth trusting), fingerprinting, the resolver, a `postMessage` bridge into cross-origin frames, and list harvesting. `ToolkitScripts.RecorderJs` adds capture of user actions.
+`ToolkitScripts.DocumentStartJs` runs at document creation in every frame. It carries a closed-shadow-root registry, stability detection (which ids and classes are worth trusting), fingerprinting, the resolver, a `postMessage` bridge into cross-origin frames, and list harvesting. `ToolkitScripts.RecorderJs` adds capture of user actions, and one-shot harvest picking (`PickJs`).
 
 ### Recording (Spectator Mode)
 

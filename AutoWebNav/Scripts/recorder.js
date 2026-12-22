@@ -19,7 +19,9 @@
 // click inside one does not.
 (function () {
     'use strict';
-    if (window.__automataRecorder) return;
+    // pick.js, loaded just before this, may have made the object already; only enable() is ours.
+    var api = window.__automataRecorder = window.__automataRecorder || {};
+    if (api.enable) return;
 
     var enabled = false;
 
@@ -28,25 +30,12 @@
     // independent of, and never toggled by, an explicit Spectator/Record arm. Read at event time, not
     // at load, so the order the two document-start scripts were registered in doesn't matter.
     function capturing() { return enabled || window.__awnSessionRecording === true; }
-    var inFrame = window.top !== window;
 
     function post(payload) {
         payload.source = 'automata-recorder';
         payload.url = location.href;
         payload.ts = Date.now();
-        // In a frame, up the bridge; the top document is the only one with a host to talk to.
-        if (inFrame && window.__automataPostUp && window.__automataPostUp(payload)) return;
-        try {
-            window.chrome.webview.postMessage(payload);
-        } catch (e) { /* host bridge unavailable — nothing to do */ }
-    }
-
-    /// What a frame's event does when it finally reaches the top document. Set only here, because
-    /// only here is there a host to hand it to.
-    if (!inFrame) {
-        window.__automataOnFrameEvent = function (payload) {
-            try { window.chrome.webview.postMessage(payload); } catch (e) { /* nothing to do */ }
-        };
+        window.__automataFrames.toHost(payload);
     }
 
     function targetKind(el) {
@@ -80,41 +69,6 @@
         return el.closest('button, a, input, select, textarea, option, label, [role=button], [role=checkbox], [role=radio], [role=link]') || el;
     }
 
-    // ---- harvest picking ---------------------------------------------------------------------
-    // A one-shot mode, separate from recording: the next click is CONSUMED rather than replayed,
-    // because the whole point is to indicate an element, and letting a product tile's link
-    // navigate would take the page out from under the thing being picked. Answered by harvest.js,
-    // which rides along on the same injection.
-    var pending = null;   // { mode: 'row' | 'field', itemSelector }
-
-    function onPickClick(e) {
-        if (!pending) return false;
-        e.preventDefault();
-        e.stopPropagation();
-        e.stopImmediatePropagation();
-
-        var request = pending;
-        pending = null;
-        var el = realTarget(e);
-        var answer;
-        try {
-            answer = request.mode === 'row'
-                ? window.__automataPickSet(el)
-                : window.__automataPickField(el, request.itemSelector);
-        } catch (err) {
-            answer = JSON.stringify({ ok: false, error: String(err && err.message || err) });
-        }
-
-        var payload = JSON.parse(answer);
-        payload.kind = 'pick';
-        payload.mode = request.mode;
-        // The field's own fingerprint comes along so a picked field can also be used as an
-        // ordinary step target later, without asking the user to point at it a second time.
-        try { payload.fingerprint = window.__automataFingerprint(el); } catch (err) { /* optional */ }
-        post(payload);
-        return true;
-    }
-
     // What was really clicked. An event that crosses an open shadow boundary is RETARGETED on the
     // way out — e.target becomes the component's host element, so recording it would produce a step
     // that clicks the wrapper and never the control inside. composedPath()[0] is the element the
@@ -129,7 +83,6 @@
     }
 
     function onClick(e) {
-        if (onPickClick(e)) return;
         if (!capturing()) return;
         var el = actionTarget(realTarget(e));
         if (!el || el.nodeType !== 1) return;
@@ -195,14 +148,6 @@
     document.addEventListener('change', onChange, true);
     document.addEventListener('keydown', onKeydown, true);
 
-    // A pick has to swallow the mousedown too, or a link follows before the click ever arrives.
-    document.addEventListener('mousedown', function (e) {
-        if (!pending) return;
-        e.preventDefault();
-        e.stopPropagation();
-        e.stopImmediatePropagation();
-    }, true);
-
     // ---- one command, every document ------------------------------------------------------------
     //
     // The host only ever talks to the top document, so everything the Spectator/Record toggle does
@@ -212,31 +157,17 @@
     function apply(command) {
         if (command.what === 'enable') enabled = true;
         else if (command.what === 'disable') enabled = false;
-        else if (command.what === 'pick') {
-            pending = { mode: command.mode === 'field' ? 'field' : 'row', itemSelector: command.itemSelector || '' };
-        } else if (command.what === 'cancelPick') pending = null;
     }
 
-    window.__automataOnFrameCommand = apply;
+    var clients = window.__automataFrameClients = window.__automataFrameClients || {};
+    clients.recorder = { onCommand: apply };
 
     function command(payload) {
         apply(payload);
-        if (window.__automataPostDown) window.__automataPostDown(payload);
+        window.__automataPostDown(payload);
     }
 
-    window.__automataRecorder = {
-        enable: function () { command({ what: 'enable' }); },
-        disable: function () { command({ what: 'disable' }); },
-        isEnabled: function () { return enabled; },
-
-        /// Arms a one-shot pick, here and in every frame. 'row' generalises the click into
-        /// "everything like this"; 'field' locates it relative to the row set that a previous 'row'
-        /// pick found. Armed everywhere because the user points at a thing on screen and has no
-        /// reason to know, or care, which document drew it.
-        pick: function (mode, itemSelector) {
-            command({ what: 'pick', mode: mode, itemSelector: itemSelector || '' });
-        },
-        cancelPick: function () { command({ what: 'cancelPick' }); },
-        isPicking: function () { return pending !== null; }
-    };
+    api.enable = function () { command({ what: 'enable' }); };
+    api.disable = function () { command({ what: 'disable' }); };
+    api.isEnabled = function () { return enabled; };
 })();

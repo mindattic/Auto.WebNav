@@ -20,6 +20,12 @@ the processing check it polls (AWN2-T47). Same parameters, same result.
 `new OffscreenWebView2Factory(root, observation)` compiles and behaves as before; only a call that
 names the argument changes.
 
+**Internal to the page toolkit:** harvest picking left `recorder.js` for its own `pick.js`
+(`ToolkitScripts.PickJs`), which `ToolkitScripts.RecorderJs` carries ahead of the recorder (AWN2-T45).
+`window.__automataRecorder.pick`, `.cancelPick` and `.isPicking` are unchanged. The two slots the
+scripts used between themselves, `window.__automataOnFrameEvent` and `window.__automataOnFrameCommand`,
+are replaced by the named registry `window.__automataFrameClients`; no consumer used them.
+
 **What a consumer must change:** replace `BrowserActions.WaitForSettleAsync(` with
 `BrowserFormHelpers.WaitForSettleAsync(`. Automata's `ReplayEngine` is the only known caller.
 
