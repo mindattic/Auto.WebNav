@@ -242,24 +242,6 @@ public static class BrowserActions
         return new ValueReadback(true, null, null);
     }
 
-    /// <summary>
-    /// Poll the page-busy detector until it clears or <paramref name="capMs"/> elapses.
-    /// Returns true when the page settled, false when the cap expired while still busy.
-    /// </summary>
-    public static async Task<bool> WaitForSettleAsync(
-        IBrowserSurface browser, int capMs, int pollMs, CancellationToken ct)
-    {
-        var started = Environment.TickCount64;
-        while (true)
-        {
-            var (isProcessing, _) = await BrowserFormHelpers.CheckIsProcessingAsync(
-                browser, BrowserFormHelpers.DefaultProcessingWordsPattern, ct);
-            if (!isProcessing) return true;
-            if (Environment.TickCount64 - started + pollMs > capMs) return false;
-            await Task.Delay(pollMs, ct);
-        }
-    }
-
     // ---- plumbing ----------------------------------------------------------------------------
 
     /// <summary>How long an action forwarded into a cross-origin frame may take to come back.</summary>

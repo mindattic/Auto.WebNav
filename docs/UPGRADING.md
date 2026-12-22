@@ -8,7 +8,15 @@ AutoWebNav bumps its major version by one for every release, whether or not the 
 consumer (`Directory.Build.props`: "Whole-number versioning: major-only bumps"). NuGet caches a
 package by version, so a consumer only sees a change after it raises its own `PackageReference`
 version. This page lists, for each major version since the library was extracted from Automata,
-what changed and what a consumer must do about it. Current version: **5.0.0**.
+what changed and what a consumer must do about it. Current version: **6.0.0**.
+
+## Moving to 6.0.0
+
+**Moved:** `BrowserActions.WaitForSettleAsync` is now `BrowserFormHelpers.WaitForSettleAsync`, beside
+the processing check it polls (AWN2-T47). Same parameters, same result.
+
+**What a consumer must change:** replace `BrowserActions.WaitForSettleAsync(` with
+`BrowserFormHelpers.WaitForSettleAsync(`. Automata's `ReplayEngine` is the only known caller.
 
 ## Moving to 5.0.0
 

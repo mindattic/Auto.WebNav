@@ -38,6 +38,24 @@ public static class BrowserFormHelpers
         return (isProcessing, indicator);
     }
 
+    /// <summary>
+    /// Poll the page-busy detector until it clears or <paramref name="capMs"/> elapses.
+    /// Returns true when the page settled, false when the cap expired while still busy.
+    /// </summary>
+    public static async Task<bool> WaitForSettleAsync(
+        IBrowserSurface browser, int capMs, int pollMs, CancellationToken ct)
+    {
+        var started = Environment.TickCount64;
+        while (true)
+        {
+            var (isProcessing, _) = await CheckIsProcessingAsync(
+                browser, DefaultProcessingWordsPattern, ct);
+            if (!isProcessing) return true;
+            if (Environment.TickCount64 - started + pollMs > capMs) return false;
+            await Task.Delay(pollMs, ct);
+        }
+    }
+
     /// <summary>Ticks every unchecked checkbox matching <paramref name="candidates"/> — both plain
     /// <c>&lt;input type=checkbox&gt;</c> and custom accessible <c>[role=checkbox]</c> widgets
     /// (some component libraries ignore synthetic/untrusted clicks, so widgets are ticked via a
