@@ -5,7 +5,8 @@
 //
 // Every AutoWebNav host registers itself through AutoWebNav.WebView2.LiveObservation into
 //   %LocalAppData%\MindAttic\AutoWebNav\instances\<App>-<PID>.json
-// with one CDP port per pane (e.g. KdpPublish: panel, board). This tool reads that registry, so
+// with one CDP port per pane (e.g. KdpPublish: panel, board), or one that several panes share
+// (PlayPublish on Electron: panel is the app's own page, board the web page). This tool reads that registry, so
 // it always finds the right instance and port — never a guess, and it follows the app across a
 // restart/redeploy.
 //
@@ -144,15 +145,35 @@ class Cdp {
   close() { try { this.ws.close(); } catch { /* already gone */ } }
 }
 
-async function pageTarget(port) {
+const urlOf = page => { try { return new URL(page.url); } catch { return null; } };
+const isWeb = page => /^https?:$/.test(urlOf(page)?.protocol ?? '');
+const isLocal = page => /^(localhost|127\.0\.0\.1|\[::1\])$/.test(urlOf(page)?.hostname ?? '');
+
+// Panes of one app may share a port (Electron: its own window and an embedded web page). Then `panel` is the app's own
+// page (app://, or its dev server on this computer) and another pane is the web page. When that doesn't leave exactly
+// one page, this throws rather than report on the wrong one.
+function sharedPage(inst, pane, pages) {
+  const port = inst.panes[pane];
+  const others = pages.filter(p => p.url && p.url !== 'about:blank');
+  const custom = others.filter(p => !isWeb(p));
+  const own = custom.length > 0 ? custom : others.filter(isLocal);
+  const found = pane.toLowerCase() === 'panel' ? own : others.filter(p => !own.includes(p));
+  if (found.length === 1) return found[0];
+  throw new Error(found.length === 0 ? `its page is not open on port ${port}`
+    : `${found.length} pages on port ${port} could be this pane: ${found.map(p => p.url).join(', ')}`);
+}
+
+async function pageTarget(inst, pane) {
+  const port = inst.panes[pane];
   const res = await fetch(`http://127.0.0.1:${port}/json/list`);
   const pages = (await res.json()).filter(t => t.type === 'page' && !t.url.startsWith('devtools://'));
   if (pages.length === 0) throw new Error(`no page on port ${port}`);
+  if (Object.values(inst.panes).filter(p => p === port).length > 1) return sharedPage(inst, pane, pages);
   return pages.find(p => p.url && p.url !== 'about:blank') || pages[0];
 }
 
 async function connect(inst, pane) {
-  const target = await pageTarget(inst.panes[pane]);
+  const target = await pageTarget(inst, pane);
   return Cdp.open(target.webSocketDebuggerUrl);
 }
 

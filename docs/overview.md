@@ -171,7 +171,7 @@ using AutoWebNav;            // InstanceRegistry: no WebView2 dependency
 using AutoWebNav.WebView2;   // SessionRecording: AttachCdpAsync needs the package, not the WebView2 Runtime
 
 var registry = new InstanceRegistry("PlayPublish");
-registry.Register("panel", 9373);   // panes may share a port: each page is its own target behind it
+registry.Register("panel", 9373);   // panes may share a port; call the app's own page "panel", so awn-observe knows which is which
 registry.Register("board", 9373);
 
 var recording = new SessionRecording("PlayPublish");
